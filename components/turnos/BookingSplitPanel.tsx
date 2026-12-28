@@ -240,8 +240,28 @@ export default function BookingSplitPanel({
 
         {/* Resumen del Turno con mayor presencia */}
         <div className="bg-[var(--background)]/60 border border-[var(--foreground)]/10 rounded-2xl p-5 space-y-4 shadow-inner">
-          {/* Servicio */}
+          {/* Horario y Fecha */}
           <div className="flex items-center justify-between gap-3">
+            <div className="flex items-center gap-3.5 min-w-0">
+              <div className="w-14 h-14 rounded-2xl bg-[var(--accent)]/10 border border-[var(--accent)]/20 flex items-center justify-center text-[var(--accent)] shrink-0 shadow-md">
+                <Calendar className="w-6 h-6" />
+              </div>
+              <div className="min-w-0">
+                <span className="block text-[11px] font-bold text-[var(--foreground)]/50 tracking-wider">
+                  Fecha y Horario
+                </span>
+                <span className="font-extrabold text-base md:text-lg text-[var(--foreground)] block leading-tight">
+                  {formattedDate}
+                </span>
+                <span className="block text-sm md:text-base font-black text-[var(--accent)] mt-0.5">
+                  {startTimeStr} {currentService ? `a ${endTimeStr} hs (${duration} min)` : "hs (duración a definir)"}
+                </span>
+              </div>
+            </div>
+          </div>
+
+          {/* Servicio */}
+          <div className="flex items-center justify-between gap-3 pt-4 border-t border-[var(--foreground)]/10">
             <div className="flex items-center gap-3.5 min-w-0">
               {currentService ? (
                 <div className="relative w-14 h-14 rounded-2xl overflow-hidden shrink-0 border border-[var(--accent)]/30 bg-[var(--background)] shadow-md">
@@ -338,26 +358,6 @@ export default function BookingSplitPanel({
                 Cambiar
               </button>
             )}
-          </div>
-
-          {/* Horario y Fecha */}
-          <div className="flex items-center justify-between gap-3 pt-4 border-t border-[var(--foreground)]/10">
-            <div className="flex items-center gap-3.5 min-w-0">
-              <div className="w-14 h-14 rounded-2xl bg-[var(--accent)]/10 border border-[var(--accent)]/20 flex items-center justify-center text-[var(--accent)] shrink-0 shadow-md">
-                <Calendar className="w-6 h-6" />
-              </div>
-              <div className="min-w-0">
-                <span className="block text-[11px] font-bold text-[var(--foreground)]/50 tracking-wider">
-                  Fecha y Horario
-                </span>
-                <span className="font-extrabold text-base md:text-lg text-[var(--foreground)] block leading-tight">
-                  {formattedDate}
-                </span>
-                <span className="block text-sm md:text-base font-black text-[var(--accent)] mt-0.5">
-                  {startTimeStr} {currentService ? `a ${endTimeStr} hs (${duration} min)` : "hs (duración a definir)"}
-                </span>
-              </div>
-            </div>
           </div>
         </div>
 
