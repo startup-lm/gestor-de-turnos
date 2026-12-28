@@ -49,6 +49,8 @@ export interface CommissionPayout {
   reference_code?: string | null;
   receipt_notes?: string | null;
   paid_by: string;
+  /** Liquidación de saldo inicial: no se puede anular */
+  is_opening_balance?: boolean;
   created_at?: string;
   voided_at?: string | null;
   barbers?: { name: string; role?: string };
