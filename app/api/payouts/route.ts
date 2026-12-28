@@ -10,6 +10,8 @@ import { supabaseAdmin } from "@/lib/supabase/supabaseAdmin";
 import { computePayout } from "@/lib/finance/payout";
 import { endsInTheFuture, isValidPeriod, loadPayoutData } from "@/lib/finance/payoutData";
 import { todayInArgentina } from "@/lib/dates/argentina";
+import { allocateSplits, describeSplitMethods, sumSplits } from "@/lib/finance/payoutSplits";
+import { formatARS } from "@/lib/format/currency";
 
 export async function GET(request: Request) {
   const admin = await requireAdmin();
@@ -60,7 +62,13 @@ export async function POST(request: Request) {
   const periodStart = body.period_start;
   const periodEnd = body.period_end;
   const advanceIds = body.advance_ids ?? [];
-  const paymentMethod = body.payment_method;
+  const splits = body.payment_splits?.map((s) => ({
+    method: s.method,
+    amount: s.amount,
+    reference_code: s.reference_code || null,
+  }));
+  // Con pago dividido, payment_method guarda el resumen de los medios
+  const paymentMethod = splits ? describeSplitMethods(splits) : body.payment_method;
 
   if (!barberId) return errorResponse("Elegí un profesional", 400);
   if (!isValidPeriod(periodStart, periodEnd)) return errorResponse("El período no es válido", 400);
@@ -85,6 +93,15 @@ export async function POST(request: Request) {
     advancesTotal: available.reduce((sum, a) => sum + Number(a.amount), 0),
   });
 
+  // Los importes tienen que sumar el total calculado acá, no el que vio el navegador
+  const allocated = splits ? allocateSplits(splits, result.totalToPay) : null;
+  if (splits && !allocated) {
+    return errorResponse(
+      `El total a pagar es ${formatARS(result.totalToPay)} y los importes suman ${formatARS(sumSplits(splits))}. Volvé a abrir la liquidación para actualizarlos`,
+      409
+    );
+  }
+
   let shiftId: number | null = null;
   if (result.totalToPay > 0) {
     const { shiftId: currentShift, error: shiftError } = await currentShiftId(admin.email || "admin");
@@ -93,6 +110,14 @@ export async function POST(request: Request) {
     }
     shiftId = currentShift;
   }
+
+  const buildMovement = (amount: number, method: string) => ({
+    amount,
+    payment_method: method,
+    description: `Liquidación de comisiones período ${periodStart} al ${periodEnd}`,
+    shift_id: shiftId,
+    created_by: admin.email || "admin",
+  });
 
   const { data: payout, error } = await supabaseAdmin.rpc("register_commission_payout", {
     p_payout: {
@@ -107,22 +132,19 @@ export async function POST(request: Request) {
       total_paid: result.totalToPay,
       payment_method: paymentMethod,
       payment_date: todayInArgentina(),
-      reference_code: body?.reference_code?.trim() || null,
+      reference_code: allocated ? null : body?.reference_code?.trim() || null,
       receipt_notes: body?.receipt_notes?.trim() || null,
       paid_by: admin.email || "admin",
+      ...(allocated ? { payment_splits: allocated } : {}),
     },
     p_appointment_ids: payoutData.cuts.ids,
     p_sale_ids: payoutData.sales.ids,
     p_advance_ids: available.map((a) => a.id),
-    p_movement:
-      result.totalToPay > 0
-        ? {
-            amount: result.totalToPay,
-            payment_method: paymentMethod,
-            description: `Liquidación de comisiones período ${periodStart} al ${periodEnd}`,
-            shift_id: shiftId,
-            created_by: admin.email || "admin",
-          }
+    // Un egreso de caja por medio de pago
+    p_movement: allocated
+      ? allocated.map((s) => buildMovement(s.amount, s.method))
+      : result.totalToPay > 0
+        ? buildMovement(result.totalToPay, paymentMethod!)
         : null,
   });
 

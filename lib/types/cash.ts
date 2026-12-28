@@ -31,6 +31,13 @@ export interface CashMovement {
   barbers?: { name: string };
 }
 
+/** Parte de una liquidación pagada con un medio de pago */
+export interface PayoutSplit {
+  method: string;
+  amount: number;
+  reference_code?: string | null;
+}
+
 export interface CommissionPayout {
   id: number;
   barber_id: number;
@@ -45,6 +52,8 @@ export interface CommissionPayout {
   advances_deducted: number;
   total_paid: number;
   payment_method: string;
+  /** Detalle por medio; null si se pagó con un solo medio */
+  payment_splits?: PayoutSplit[] | null;
   payment_date: string;
   reference_code?: string | null;
   receipt_notes?: string | null;

@@ -21,13 +21,22 @@ export function buildPayoutWhatsAppText(payout: CommissionPayout, barberName: st
   if (Number(payout.advances_deducted) > 0) {
     lines.push(`➖ Adelantos descontados: ${ars(payout.advances_deducted)}`);
   }
+  const splits = payout.payment_splits?.length ? payout.payment_splits : null;
+  const methodLines = splits
+    ? [
+        "💳 *Medios de pago:*",
+        ...splits.map(
+          (s) => `• ${s.method}: ${ars(s.amount)}${s.reference_code ? ` (ref. ${s.reference_code})` : ""}`
+        ),
+      ]
+    : [`💳 *Medio de pago:* ${payout.payment_method}`];
   lines.push(
     "",
     `💰 *Total pagado:* ${ars(payout.total_paid)}`,
-    `💳 *Medio de pago:* ${payout.payment_method}`,
+    ...methodLines,
     `📆 *Fecha de pago:* ${formatDay(payout.payment_date)}`
   );
-  if (payout.reference_code) lines.push(`🔖 *Referencia:* ${payout.reference_code}`);
+  if (!splits && payout.reference_code) lines.push(`🔖 *Referencia:* ${payout.reference_code}`);
   if (payout.receipt_notes) lines.push(`📝 ${payout.receipt_notes}`);
   return lines.join("\n");
 }

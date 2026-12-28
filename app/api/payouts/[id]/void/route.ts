@@ -8,7 +8,7 @@ interface RouteParams {
   params: Promise<{ id: string }>;
 }
 
-/** Anula una liquidación: libera sus turnos, ventas y adelantos y anula su egreso de caja. No borra nada. */
+/** Anula una liquidación: libera sus turnos, ventas y adelantos y anula sus egresos de caja. No borra nada. */
 export async function POST(_request: Request, { params }: RouteParams) {
   const admin = await requireAdmin();
   if (!admin) return errorResponse("No autorizado", 401);
@@ -27,16 +27,17 @@ export async function POST(_request: Request, { params }: RouteParams) {
   if (payout.is_opening_balance) return errorResponse("El saldo inicial no se puede anular", 409);
   if (payout.voided_at) return errorResponse("La liquidación ya estaba anulada", 409);
 
-  // Si el pago salió de un cierre de caja ya hecho, anularlo cambiaría ese cierre
-  const { data: payment, error: paymentError } = await supabaseAdmin
+  // Si algún egreso salió de un cierre de caja ya hecho, anularlo cambiaría ese cierre
+  const { data: payments, error: paymentError } = await supabaseAdmin
     .from("cash_movements")
     .select("shift_id")
     .eq("payout_id", id)
-    .eq("type", "commission_payout")
-    .maybeSingle();
+    .eq("type", "commission_payout");
   if (paymentError) return dbErrorResponse(paymentError, "payouts/void.payment");
-  const shiftLock = await closedShiftLock(payment?.shift_id);
-  if (shiftLock) return shiftLock;
+  for (const shiftId of new Set((payments ?? []).map((p) => p.shift_id))) {
+    const shiftLock = await closedShiftLock(shiftId);
+    if (shiftLock) return shiftLock;
+  }
 
   const now = new Date().toISOString();
 

@@ -1,4 +1,4 @@
-import { CommissionPayout, CashMovement } from "@/lib/types/cash";
+import { CommissionPayout, CashMovement, PayoutSplit } from "@/lib/types/cash";
 import { getBaseUrl } from "@/utils/getBaseUrl";
 import type { PayoutData } from "@/lib/finance/payoutData";
 
@@ -48,7 +48,9 @@ export interface CreatePayoutInput {
   period_start: string;
   period_end: string;
   advance_ids: number[];
-  payment_method: string;
+  /** Se omite cuando el pago va dividido en payment_splits */
+  payment_method?: string;
+  payment_splits?: PayoutSplit[];
   reference_code?: string;
   receipt_notes?: string;
 }
