@@ -6,6 +6,17 @@ y este proyecto se rige bajo [Semantic Versioning (SemVer)](https://semver.org/l
 
 ---
 
+## [1.15.0] - 2026-12-28
+
+### Agregado
+- Ícono de la app y de la pestaña: se arma con el logo del local sobre su color de fondo (sin logo se usa el genérico). Un logo nuevo puede tardar hasta una hora en verse.
+- Las direcciones de la versión anterior de la app llevan a su pantalla nueva.
+
+### Corregido
+- Recuperar contraseña: el enlace del correo lleva a la pantalla para elegir la contraseña nueva.
+- Seguridad: se quita una política de acceso demasiado abierta sobre los turnos.
+- Seguridad: dependencias vulnerables actualizadas.
+
 ## [1.14.3] - 2026-12-28
 
 ### Corregido
