@@ -76,4 +76,19 @@ describe.each(ZONES)("hora argentina con el equipo en %s", (zone) => {
       expect(currentWeekDayRange()).toEqual({ start: "2026-12-28", end: "2027-01-03" });
     });
   });
+
+  describe("el domingo 27/12 a las 22:00, sin pasar fecha", () => {
+    beforeEach(() => {
+      vi.setSystemTime(new Date("2026-12-28T01:00:00Z"));
+    });
+
+    it("la semana en curso va del 21/12 al 27/12", () => {
+      expect(currentWeekDayRange()).toEqual({ start: "2026-12-21", end: "2026-12-27" });
+    });
+
+    it("el preset de la semana va del 21/12 al 27/12", () => {
+      const { start, end } = getPresetRange("week");
+      expect([formatLocalDate(start), formatLocalDate(end)]).toEqual(["2026-12-21", "2026-12-27"]);
+    });
+  });
 });
