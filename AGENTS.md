@@ -33,6 +33,7 @@
 4. **Feature Flags para funcionalidades por plan:**
    - Toda funcionalidad nueva o diferenciada (ej: facturación fiscal ARCA) debe estar protegida por un Feature Flag definido en `lib/flags/index.ts`.
    - **Regla estricta:** Todo Feature Flag nuevo **debe nacer apagado por defecto** (`default: false`). Los clientes lo activan según su plan desde su base de datos.
+   - Los campos de configuración del local (logo, fotos, redes, contacto) no llevan flag y nacen vacíos.
 
 ---
 
