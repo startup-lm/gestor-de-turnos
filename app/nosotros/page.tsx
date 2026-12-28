@@ -7,7 +7,7 @@ import { getBusinessSettings } from "@/lib/repository/businessSettings";
 import { isFeatureEnabled } from "@/lib/flags";
 import { getPublicGoogleReviews } from "@/lib/reviews/getPublicGoogleReviews";
 import { buildSocialUrl } from "@/lib/format/socialUrl";
-import { FaInstagram, FaFacebook, FaTiktok, FaWhatsapp, FaLink } from "react-icons/fa";
+import { FaInstagram, FaFacebook, FaTiktok, FaWhatsapp, FaLink, FaEnvelope } from "react-icons/fa";
 import Image from "next/image";
 import local from "@/public/images/local.webp";
 
@@ -30,6 +30,7 @@ export default async function NosotrosPage() {
     facebook: <FaFacebook size={30} className="inline-block" />,
     tiktok: <FaTiktok size={30} className="inline-block" />,
     whatsapp: <FaWhatsapp size={30} className="inline-block" />,
+    email: <FaEnvelope size={30} className="inline-block" />,
   };
 
   const ourStory = settings.our_story || [
@@ -144,7 +145,11 @@ export default async function NosotrosPage() {
                 key={social.name}
                 url={social.url}
                 icon={iconMap[social.name] || <FaLink size={20} className="inline-block" />}
-                text={`Seguinos en ${social.name.charAt(0).toUpperCase() + social.name.slice(1)}`}
+                text={
+                  social.name === "email"
+                    ? "Escribinos por correo"
+                    : `Seguinos en ${social.name.charAt(0).toUpperCase() + social.name.slice(1)}`
+                }
               />
             )) : (
               <p className="text-sm text-gray-500">No hay redes sociales configuradas.</p>

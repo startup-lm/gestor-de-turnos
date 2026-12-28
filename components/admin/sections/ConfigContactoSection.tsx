@@ -2,7 +2,7 @@
 
 import PhoneInput from "react-phone-number-input";
 import "react-phone-number-input/style.css";
-import { FaInstagram, FaFacebook, FaTiktok } from "react-icons/fa";
+import { FaInstagram, FaFacebook, FaTiktok, FaEnvelope } from "react-icons/fa";
 import { MapPin, MessageCircle, Share2, Check } from "lucide-react";
 import { ConfigFormSkeleton } from "@/components/loading/Skeleton";
 import SaveButton from "@/components/buttons/SaveButton";
@@ -21,12 +21,17 @@ const ICON_MAP: Record<string, React.ReactNode> = {
   instagram: <FaInstagram size={20} className="text-pink-500" />,
   facebook: <FaFacebook size={20} className="text-blue-500" />,
   tiktok: <FaTiktok size={20} className="text-cyan-400" />,
+  email: <FaEnvelope size={20} className="text-[var(--accent)]" />,
 };
 
 const PREFIX_MAP: Record<string, string> = {
   instagram: "instagram.com/",
   facebook: "facebook.com/",
   tiktok: "tiktok.com/",
+};
+
+const LABEL_MAP: Record<string, string> = {
+  email: "Correo",
 };
 
 export default function ConfigContactoSection() {
@@ -44,10 +49,13 @@ export default function ConfigContactoSection() {
                 { name: "facebook", url: "", active: false },
                 { name: "tiktok", url: "", active: false },
               ];
+        const socials = s.some((item) => item.name === "email")
+          ? s
+          : [...s, { name: "email", url: "", active: false }];
         return {
           phone: p,
           address: addr,
-          socials: s,
+          socials,
         };
       },
       toPayload: (currentDraft) => {
@@ -69,23 +77,33 @@ export default function ConfigContactoSection() {
     }
   };
 
+  const updateSocial = (index: number, changes: (item: SocialItem) => Partial<SocialItem>) => {
+    setDraft((prev) =>
+      prev
+        ? {
+            ...prev,
+            socials: prev.socials.map((item, i) =>
+              i === index ? { ...item, ...changes(item) } : item
+            ),
+          }
+        : null
+    );
+  };
+
   const handleSocialUrlChange = (index: number, val: string) => {
-    if (!draft) return;
-    const updated = [...draft.socials];
-    const prefix = PREFIX_MAP[updated[index].name] || "";
-    let clean = val;
-    if (clean.includes(prefix)) {
-      clean = clean.split(prefix)[1] || "";
-    }
-    updated[index].url = clean.replace("@", "").trim();
-    setDraft({ ...draft, socials: updated });
+    updateSocial(index, ({ name }) => {
+      if (name === "email") return { url: val.trim() };
+      const prefix = PREFIX_MAP[name] || "";
+      let clean = val;
+      if (prefix && clean.includes(prefix)) {
+        clean = clean.split(prefix)[1] || "";
+      }
+      return { url: clean.replace("@", "").trim() };
+    });
   };
 
   const toggleSocialActive = (index: number) => {
-    if (!draft) return;
-    const updated = [...draft.socials];
-    updated[index].active = !updated[index].active;
-    setDraft({ ...draft, socials: updated });
+    updateSocial(index, ({ active }) => ({ active: !active }));
   };
 
   if (loading || !draft) {
@@ -203,6 +221,7 @@ export default function ConfigContactoSection() {
         <div className="space-y-3">
           {draft.socials.map((item, index) => {
             const prefix = PREFIX_MAP[item.name] || "";
+            const isEmail = item.name === "email";
             return (
               <div
                 key={item.name}
@@ -211,20 +230,23 @@ export default function ConfigContactoSection() {
                 <div className="flex items-center gap-2.5 min-w-[130px]">
                   {ICON_MAP[item.name]}
                   <span className="text-xs font-bold capitalize text-slate-200">
-                    {item.name}
+                    {LABEL_MAP[item.name] || item.name}
                   </span>
                 </div>
 
                 <div className="flex-1 flex items-center w-full">
-                  <span className="text-xs text-slate-500 bg-[var(--foreground)]/5 px-2.5 py-2 rounded-l-lg border-y border-l border-[var(--foreground)]/10">
-                    {prefix}
-                  </span>
+                  {!isEmail && (
+                    <span className="text-xs text-slate-500 bg-[var(--foreground)]/5 px-2.5 py-2 rounded-l-lg border-y border-l border-[var(--foreground)]/10">
+                      {prefix}
+                    </span>
+                  )}
                   <input
-                    type="text"
+                    type={isEmail ? "email" : "text"}
+                    aria-label={isEmail ? "Correo" : undefined}
                     value={item.url}
                     onChange={(e) => handleSocialUrlChange(index, e.target.value)}
-                    placeholder="usuario"
-                    className="flex-1 p-2 text-xs rounded-r-lg border border-[var(--foreground)]/10 bg-[var(--background)] text-[var(--foreground)] focus:border-[var(--accent)] outline-none"
+                    placeholder={isEmail ? "hola@tubarberia.com" : "usuario"}
+                    className={`flex-1 p-2 text-xs ${isEmail ? "rounded-lg" : "rounded-r-lg"} border border-[var(--foreground)]/10 bg-[var(--background)] text-[var(--foreground)] focus:border-[var(--accent)] outline-none`}
                   />
                 </div>
 

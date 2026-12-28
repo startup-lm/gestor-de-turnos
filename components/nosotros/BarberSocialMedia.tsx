@@ -7,11 +7,13 @@ type Props = {
 };
 
 export default function BarberSocialMedia({ url, icon, text }: Readonly<Props>) {
+  const isMail = url.startsWith("mailto:");
+
   return (
     <Link
       href={url}
-      target="_blank"
-      rel="noopener noreferrer"
+      target={isMail ? undefined : "_blank"}
+      rel={isMail ? undefined : "noopener noreferrer"}
       className="group flex items-center justify-between w-full max-w-md p-4 rounded-xl border border-[var(--foreground)]/10 bg-gradient-to-r from-[var(--foreground)]/8 to-[var(--foreground)]/4 hover:border-[var(--accent)]/40 hover:from-[var(--accent)]/10 hover:to-[var(--accent)]/5 hover:-translate-y-0.5 hover:shadow-lg hover:shadow-[var(--accent)]/5 transition-all duration-300 cursor-pointer"
     >
       <div className="flex items-center gap-4">

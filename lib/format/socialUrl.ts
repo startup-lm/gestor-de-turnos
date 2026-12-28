@@ -1,7 +1,14 @@
+const EMAIL_PATTERN = /^[^\s@?&#/<>"]+@[^\s@?&#/<>"]+\.[^\s@?&#/<>"]+$/;
+
 /** Arma el link público de una red social a partir de lo guardado (usuario, dominio sin protocolo o URL completa). */
 export function buildSocialUrl(name: string, value: string | null | undefined): string | null {
   const v = (value ?? "").trim();
   if (!v) return null;
+
+  if (name.toLowerCase() === "email") {
+    const email = v.replace(/^mailto:/i, "");
+    return EMAIL_PATTERN.test(email) ? `mailto:${email}` : null;
+  }
 
   if (/^https?:\/\//i.test(v)) {
     return v;
