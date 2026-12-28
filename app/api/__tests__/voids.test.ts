@@ -68,3 +68,25 @@ describe("Anular movimiento de caja", () => {
     expect(q.update).toHaveBeenCalledWith({ voided_at: expect.any(String) });
   });
 });
+
+describe("Anular liquidación de saldo inicial", () => {
+  it("responde 409 sin tocar nada", async () => {
+    const q = chain({ data: { id: 3, voided_at: null, total_paid: 0, is_opening_balance: true }, error: null });
+    vi.mocked(supabaseAdmin.from).mockReturnValue(q as any);
+
+    const response = await voidPayout(req(), params(3));
+    expect(response.status).toBe(409);
+    expect((await response.json()).error).toBe("El saldo inicial no se puede anular");
+    expect(q.select).toHaveBeenCalledWith(expect.stringContaining("is_opening_balance"));
+    expect(q.update).not.toHaveBeenCalled();
+    expect(supabaseAdmin.from).toHaveBeenCalledTimes(1);
+  });
+
+  it("una liquidación normal de $0 se sigue pudiendo anular", async () => {
+    const q = chain({ data: { id: 3, voided_at: null, total_paid: 0, is_opening_balance: false }, error: null });
+    vi.mocked(supabaseAdmin.from).mockReturnValue(q as any);
+
+    expect((await voidPayout(req(), params(3))).status).toBe(200);
+    expect(q.update).toHaveBeenCalledWith({ payout_id: null });
+  });
+});

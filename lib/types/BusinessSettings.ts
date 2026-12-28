@@ -56,6 +56,7 @@ export type BusinessSettings = {
   our_story?: string[];
   location_address?: string;
   local_photo?: string;
+  hero_photo?: string | null;
   assignment_criteria?: "random" | "balanced" | "prioritize_admin" | "prioritize_barber";
   business_name?: string;
   business_logo?: string;

@@ -6,6 +6,22 @@ y este proyecto se rige bajo [Semantic Versioning (SemVer)](https://semver.org/l
 
 ---
 
+## [1.14.0] - 2026-12-28
+
+### Agregado
+- Identidad y marca: foto de portada propia para la página de inicio (sin cargarla se usa la genérica).
+- Contacto y canales: correo del local, con enlace en Nosotros y en el pie de página.
+- Liquidaciones: las de saldo inicial se muestran como tales y no se pueden anular.
+
+### Cambiado
+- Los colores de fondo del sitio toman el tono del fondo configurado por el local, cuando es oscuro.
+- El calendario muestra las horas en formato de 24 horas.
+
+### Corregido
+- Cobros y caja: el nombre del medio de cobro ya no se superpone con su estado.
+- Contacto y canales: editar una red social habilita "Guardar cambios".
+- Inicio: error de hidratación por el botón de WhatsApp.
+
 ## [1.13.0] - 2026-11-26
 
 ### Agregado

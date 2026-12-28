@@ -5,6 +5,7 @@ import Image from "next/image";
 import { Upload, Building2, Sparkles, Store, BookOpen, Camera, X } from "lucide-react";
 import { ConfigFormSkeleton } from "@/components/loading/Skeleton";
 import SaveButton from "@/components/buttons/SaveButton";
+import HeroPhotoCard from "@/components/admin/sections/identidad/HeroPhotoCard";
 import { uploadImage, deleteImage } from "@/lib/repository/storage";
 import { useSettingsForm } from "@/lib/hooks/useSettingsForm";
 import { toast } from "@/lib/store/useToastStore";
@@ -24,11 +25,17 @@ type IdentidadDraft = {
   local_photo: string | null;
   logoPending?: { name: string; size: number } | null;
   photoPending?: { name: string; size: number } | null;
+  hero_photo: string | null;
+  /** Portada que está guardada: se borra del storage después de reemplazarla. */
+  hero_saved: string | null;
+  heroPending?: { name: string; size: number } | null;
 };
 
 export default function ConfigIdentidadSection() {
   const logoFileRef = useRef<File | null>(null);
   const photoFileRef = useRef<File | null>(null);
+  const heroFileRef = useRef<File | null>(null);
+  const [heroPreview, setHeroPreview] = useState<string | null>(null);
   const [logoPreview, setLogoPreview] = useState<string | null>(null);
   const [photoPreview, setPhotoPreview] = useState<string | null>(null);
   const [isDraggingLogo, setIsDraggingLogo] = useState(false);
@@ -49,6 +56,9 @@ export default function ConfigIdentidadSection() {
           local_photo: settings.local_photo || null,
           logoPending: null,
           photoPending: null,
+          hero_photo: settings.hero_photo || null,
+          hero_saved: settings.hero_photo || null,
+          heroPending: null,
         };
       },
       toPayload: async (currentDraft) => {
@@ -73,6 +83,11 @@ export default function ConfigIdentidadSection() {
           setPhotoPreview(null);
         }
 
+        // La portada pendiente se limpia recién cuando el guardado sale bien (ver handleSave)
+        const updatedHero = heroFileRef.current
+          ? await uploadImage("local_photos", heroFileRef.current)
+          : currentDraft.hero_photo;
+
         const storyArray = currentDraft.story
           .split("\n\n")
           .map((p) => p.trim())
@@ -83,12 +98,40 @@ export default function ConfigIdentidadSection() {
           slogan: currentDraft.slogan,
           business_logo: updatedLogo || undefined,
           local_photo: updatedPhoto || undefined,
+          hero_photo: updatedHero,
           our_story: storyArray,
         };
       },
     });
 
+  const handleSave = async () => {
+    if (!draft) return;
+    const previous = draft.hero_saved;
+    const changes = !!heroFileRef.current || draft.hero_photo !== previous;
+    if (await save()) {
+      heroFileRef.current = null;
+      setHeroPreview(null);
+      if (changes && previous) deleteImage("local_photos", previous).catch(() => {});
+    }
+  };
+
+  const handleSelectHero = (file: File) => {
+    heroFileRef.current = file;
+    setHeroPreview(URL.createObjectURL(file));
+    setDraft((prev) =>
+      prev ? { ...prev, heroPending: { name: file.name, size: file.size } } : null
+    );
+  };
+
+  const handleCancelHero = () => {
+    heroFileRef.current = null;
+    setHeroPreview(null);
+    setDraft((prev) => (prev ? { ...prev, heroPending: null } : null));
+  };
+
   const handleDiscard = () => {
+    heroFileRef.current = null;
+    setHeroPreview(null);
     logoFileRef.current = null;
     photoFileRef.current = null;
     setLogoPreview(null);
@@ -168,7 +211,7 @@ export default function ConfigIdentidadSection() {
     <form
       onSubmit={(e) => {
         e.preventDefault();
-        void save();
+        void handleSave();
       }}
       className="space-y-6 sm:space-y-8 animate-in fade-in duration-300"
     >
@@ -517,6 +560,15 @@ export default function ConfigIdentidadSection() {
         </div>
       </div>
 
+      <HeroPhotoCard
+        photoUrl={draft.hero_photo}
+        previewUrl={heroPreview}
+        pending={draft.heroPending ?? null}
+        onSelect={handleSelectHero}
+        onCancel={handleCancelHero}
+        onUseDefault={() => setDraft((prev) => (prev ? { ...prev, hero_photo: null } : null))}
+      />
+
       {/* 3. Nuestra Historia */}
       <div className="bg-[var(--foreground)]/5 p-5 sm:p-6 rounded-2xl border border-[var(--foreground)]/10 space-y-3">
         <div className="flex items-center justify-between">
@@ -542,7 +594,7 @@ export default function ConfigIdentidadSection() {
         />
       </div>
 
-      {(draft.logoPending || draft.photoPending) && (
+      {(draft.logoPending || draft.photoPending || draft.heroPending) && (
         <div className="pt-2">
           <p className="text-xs text-amber-300/90 flex items-center gap-2">
             <span className="w-2 h-2 rounded-full bg-amber-400 animate-pulse" />

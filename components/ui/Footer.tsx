@@ -4,13 +4,14 @@ import { usePathname } from "next/navigation";
 import { useBusinessContext } from "@/lib/context/BusinessContext";
 import { PRODUCT_CREDIT } from "@/lib/brand";
 import { buildSocialUrl } from "@/lib/format/socialUrl";
-import { FaInstagram, FaFacebook, FaTiktok, FaWhatsapp, FaLink } from "react-icons/fa";
+import { FaInstagram, FaFacebook, FaTiktok, FaWhatsapp, FaLink, FaEnvelope } from "react-icons/fa";
 
 const ICON_MAP: Record<string, React.ReactNode> = {
   instagram: <FaInstagram size={20} />,
   facebook: <FaFacebook size={20} />,
   tiktok: <FaTiktok size={20} />,
   whatsapp: <FaWhatsapp size={20} />,
+  email: <FaEnvelope size={20} />,
 };
 
 export default function Footer() {
@@ -33,18 +34,21 @@ export default function Footer() {
       <div className="w-full max-w-[1720px] mx-auto flex flex-col items-center">
         {activeSocials.length > 0 && (
           <div className="flex gap-4 mb-4">
-            {activeSocials.map((social) => (
-              <a 
-                key={social.name} 
-                href={social.href} 
-                target="_blank" 
-                rel="noopener noreferrer"
-                className="text-[var(--secondary)] hover:text-[var(--primary)] transition-colors"
-                aria-label={social.name}
-              >
-                {ICON_MAP[social.name] || <FaLink size={20} />}
-              </a>
-            ))}
+            {activeSocials.map((social) => {
+              const isMail = social.href.startsWith("mailto:");
+              return (
+                <a
+                  key={social.name}
+                  href={social.href}
+                  target={isMail ? undefined : "_blank"}
+                  rel={isMail ? undefined : "noopener noreferrer"}
+                  className="text-[var(--secondary)] hover:text-[var(--primary)] transition-colors"
+                  aria-label={isMail ? "Escribinos por correo" : social.name}
+                >
+                  {ICON_MAP[social.name] || <FaLink size={20} />}
+                </a>
+              );
+            })}
           </div>
         )}
         <div className="text-center text-xs">

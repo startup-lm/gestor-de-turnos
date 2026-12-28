@@ -52,4 +52,4 @@ El estado inter-fase (Component-to-Component) se confía a Hooks locales (`useSt
 
 - **Servidor**: toda mutación de una feature paga valida el plan con `requirePlanFeature(flag)` o `getServerPlanContext()` (`lib/flags/server.ts`). Ocultar la UI no alcanza.
 - **Configuración efectiva**: `applyPlanToSettings` (`lib/settings/sanitize.ts`) devuelve los valores por defecto de lo que el plan no incluye, para que reserva y cobros usen siempre lo que corresponde.
-- **Feature nueva**: agregar el flag en `DEFAULT_FEATURES` (apagado) y sumarlo al plan que la venda.
+- **Feature nueva**: agregar el flag en `DEFAULT_FEATURES` (apagado) y sumarlo al plan que la venda. Los campos de configuración del local (logo, fotos, redes, contacto) no llevan flag y nacen vacíos.

@@ -5,6 +5,7 @@ import { GlobalHours } from "@/lib/types/BusinessHours";
 import { BusinessSettings } from "@/lib/types/BusinessSettings";
 import { getCalendarConfig, CalendarConfig } from "@/lib/repository/calendar";
 import { isFeatureEnabled, getPlanLimits, FeatureFlagName, PlanLimits } from "@/lib/flags";
+import { buildThemeCss } from "@/lib/theme/themeCss";
 
 export const DEFAULT_BUSINESS_HOURS: GlobalHours = {
   open_time: "09:00",
@@ -87,23 +88,11 @@ export function BusinessProvider({
     [businessHours, businessSettings, isLoading, fetchConfig, checkFlag, limits]
   );
 
-  const colors = businessSettings?.theme_colors;
+  const themeCss = buildThemeCss(businessSettings?.theme_colors);
 
   return (
     <BusinessContext.Provider value={value}>
-      {colors && (
-        <style>
-          {`
-            :root {
-              ${colors.background ? `--background: ${colors.background} !important;` : ""}
-              ${colors.foreground ? `--foreground: ${colors.foreground} !important;` : ""}
-              ${colors.primary ? `--primary: ${colors.primary} !important;` : ""}
-              ${colors.secondary ? `--secondary: ${colors.secondary} !important;` : ""}
-              ${colors.accent ? `--accent: ${colors.accent} !important;` : ""}
-            }
-          `}
-        </style>
-      )}
+      {themeCss && <style>{themeCss}</style>}
       {children}
     </BusinessContext.Provider>
   );

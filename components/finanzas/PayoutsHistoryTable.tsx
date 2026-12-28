@@ -173,6 +173,11 @@ export default function PayoutsHistoryTable({ barbers, refreshKey }: Readonly<Pr
                               Anulada
                             </span>
                           )}
+                          {p.is_opening_balance && (
+                            <span className="inline-flex items-center whitespace-nowrap px-1.5 py-0.5 rounded text-[10px] font-bold bg-[var(--accent)]/15 border border-[var(--accent)]/30 text-[var(--accent)]">
+                              Saldo inicial
+                            </span>
+                          )}
                         </div>
                       </td>
                       <td className="py-3 px-4 text-slate-300">
@@ -253,13 +258,15 @@ export default function PayoutsHistoryTable({ barbers, refreshKey }: Readonly<Pr
                                 </>
                               )}
                             </button>
-                            <button
-                              type="button"
-                              onClick={() => setConfirmingVoidId(p.id)}
-                              className="px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-white/5 border border-white/10 text-red-400 hover:bg-red-500/10 transition-all cursor-pointer"
-                            >
-                              Anular
-                            </button>
+                            {!p.is_opening_balance && (
+                              <button
+                                type="button"
+                                onClick={() => setConfirmingVoidId(p.id)}
+                                className="px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-white/5 border border-white/10 text-red-400 hover:bg-red-500/10 transition-all cursor-pointer"
+                              >
+                                Anular
+                              </button>
+                            )}
                           </div>
                         )}
                       </td>
@@ -285,8 +292,8 @@ export default function PayoutsHistoryTable({ barbers, refreshKey }: Readonly<Pr
                     isVoided ? "opacity-50" : ""
                   }`}
                 >
-                  <div className="flex items-center justify-between">
-                    <div className="flex items-center gap-2">
+                  <div className="flex items-center justify-between gap-2">
+                    <div className="flex flex-wrap items-center gap-2 min-w-0">
                       <span className="font-mono text-xs font-bold text-[var(--accent)] bg-[var(--accent)]/10 px-2 py-0.5 rounded border border-[var(--accent)]/20">
                         #{p.id}
                       </span>
@@ -298,8 +305,13 @@ export default function PayoutsHistoryTable({ barbers, refreshKey }: Readonly<Pr
                           Anulada
                         </span>
                       )}
+                      {p.is_opening_balance && (
+                        <span className="inline-flex items-center whitespace-nowrap px-1.5 py-0.5 rounded text-[10px] font-bold bg-[var(--accent)]/15 border border-[var(--accent)]/30 text-[var(--accent)]">
+                          Saldo inicial
+                        </span>
+                      )}
                     </div>
-                    <span className="text-sm font-extrabold text-emerald-400">
+                    <span className="shrink-0 text-sm font-extrabold text-emerald-400">
                       {formatARS(p.total_paid)}
                     </span>
                   </div>
@@ -376,13 +388,15 @@ export default function PayoutsHistoryTable({ barbers, refreshKey }: Readonly<Pr
                               </>
                             )}
                           </button>
-                          <button
-                            type="button"
-                            onClick={() => setConfirmingVoidId(p.id)}
-                            className="px-3 py-1.5 rounded-lg text-xs font-semibold bg-white/5 border border-white/10 text-red-400 hover:bg-red-500/10 transition-all cursor-pointer min-h-[44px] sm:min-h-0"
-                          >
-                            Anular
-                          </button>
+                          {!p.is_opening_balance && (
+                            <button
+                              type="button"
+                              onClick={() => setConfirmingVoidId(p.id)}
+                              className="px-3 py-1.5 rounded-lg text-xs font-semibold bg-white/5 border border-white/10 text-red-400 hover:bg-red-500/10 transition-all cursor-pointer min-h-[44px] sm:min-h-0"
+                            >
+                              Anular
+                            </button>
+                          )}
                         </div>
                       )}
                     </div>

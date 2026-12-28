@@ -18,11 +18,13 @@ export async function POST(_request: Request, { params }: RouteParams) {
 
   const { data: payout, error: findError } = await supabaseAdmin
     .from("commission_payouts")
-    .select("id, voided_at")
+    .select("id, voided_at, is_opening_balance")
     .eq("id", id)
     .maybeSingle();
   if (findError) return dbErrorResponse(findError, "payouts/void");
   if (!payout) return errorResponse("Liquidación no encontrada", 404);
+  // Anularla volvería a dejar pendiente todo el historial anterior
+  if (payout.is_opening_balance) return errorResponse("El saldo inicial no se puede anular", 409);
   if (payout.voided_at) return errorResponse("La liquidación ya estaba anulada", 409);
 
   // Si el pago salió de un cierre de caja ya hecho, anularlo cambiaría ese cierre
