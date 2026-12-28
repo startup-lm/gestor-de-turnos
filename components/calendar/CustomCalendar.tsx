@@ -16,7 +16,7 @@ import { useCalendarData } from '@/lib/hooks/useCalendarData';
 import { useCalendarNavigation } from '@/lib/hooks/useCalendarNavigation';
 import DatePickerField from '../admin/DatePickerField';
 import { useBusinessContext } from '@/lib/context/BusinessContext';
-import { formatLocalDate } from '@/lib/dates/argentina';
+import { formatLocalDate, nowInArgentina } from '@/lib/dates/argentina';
 
 const locales = {
   es,
@@ -172,7 +172,7 @@ function CustomCalendarComponent({ selectedBarberId, barbers, role, isMobile, on
 
   const handleSelectSlot = useCallback(
     (slotInfo: SlotRange) => {
-      const now = new Date();
+      const now = nowInArgentina();
       if (slotInfo.start < now && role === "guest") return;
       if (isClosedDay(slotInfo.start) || isLunchBreak(slotInfo.start)) return;
       const eventPaddingMs = 60 * 1000;
@@ -257,7 +257,7 @@ function CustomCalendarComponent({ selectedBarberId, barbers, role, isMobile, on
         const className = lunch && !closedDay ? 'calendar-disabled-slot calendar-disabled-slot--break' : 'calendar-disabled-slot';
         return { className, style: { pointerEvents: 'none' as const } };
       }
-      const now = new Date();
+      const now = nowInArgentina();
       const slotEnd = new Date(date.getTime() + step * 60 * 1000);
       const eventPaddingMs = 60 * 1000;
 
@@ -308,6 +308,7 @@ function CustomCalendarComponent({ selectedBarberId, barbers, role, isMobile, on
         <SlotClickContext.Provider value={handleSelectSlot}>
           <Calendar
             localizer={localizer}
+            getNow={nowInArgentina}
             events={selectedBarberId === 0 ? [] : events}
             components={calendarComponents}
             view={currentView}

@@ -3,7 +3,7 @@
 import React, { useState, useEffect, useCallback, useMemo } from "react";
 import { CashMovement } from "@/lib/types/cash";
 import { getCashMovements, MovementFilterParams, voidCashMovement } from "@/lib/repository/cash";
-import { formatLocalDate } from "@/lib/dates/argentina";
+import { formatLocalDate, toArgentinaTime } from "@/lib/dates/argentina";
 import { toast } from "@/lib/store/useToastStore";
 import { formatARS } from "@/lib/format/currency";
 import { useBusinessContext } from "@/lib/context/BusinessContext";
@@ -27,7 +27,7 @@ function formatDateTime(dateStr?: string | null): string {
   if (match) {
     return `${match[3]}/${match[2]}/${match[1]}`;
   }
-  const dateObj = new Date(dateStr);
+  const dateObj = toArgentinaTime(dateStr);
   if (isNaN(dateObj.getTime())) return dateStr;
   const d = String(dateObj.getDate()).padStart(2, "0");
   const m = String(dateObj.getMonth() + 1).padStart(2, "0");

@@ -8,7 +8,7 @@ import { useBusinessContext } from "@/lib/context/BusinessContext";
 import { DEFAULT_PAYMENT_METHODS } from "@/lib/flags";
 import { computePayout } from "@/lib/finance/payout";
 import { buildPayoutWhatsAppText } from "@/lib/finance/payoutText";
-import { formatLocalDate, todayInArgentina } from "@/lib/dates/argentina";
+import { formatLocalDate, toArgentinaTime, todayInArgentina } from "@/lib/dates/argentina";
 import { DatePreset, getPresetRange } from "@/lib/dates/presets";
 import DatePresetSelector from "@/components/admin/DatePresetSelector";
 import { toast } from "@/lib/store/useToastStore";
@@ -440,7 +440,7 @@ export default function LiquidationPanel({
                                   {adv.description || "Adelanto de comisión"}
                                 </span>
                                 <span className="text-[10px] text-slate-400">
-                                  {new Date(adv.created_at).toLocaleDateString("es-AR")} • {adv.payment_method}
+                                  {toArgentinaTime(adv.created_at).toLocaleDateString("es-AR")} • {adv.payment_method}
                                 </span>
                               </div>
                             </div>

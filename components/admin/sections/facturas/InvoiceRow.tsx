@@ -7,6 +7,7 @@ import type { ArcaInvoiceRecord } from "@/lib/types/Arca";
 import { ActionButton } from "@/components/buttons/ActionButton";
 import { STATUS_LABELS, DOC_TYPE_LABELS, SOURCE_LABELS } from "./constants";
 import { ChevronDown, ChevronUp, FileText, RotateCcw, RefreshCw } from "lucide-react";
+import { toArgentinaTime } from "@/lib/dates/argentina";
 
 interface InvoiceRowProps {
   inv: ArcaInvoiceRecord;
@@ -66,7 +67,7 @@ export function InvoiceRow({
         onClick={() => setExpanded((v) => !v)}
       >
         <td className="py-2.5 pr-3 whitespace-nowrap text-xs">
-          {inv.created_at ? new Date(inv.created_at).toLocaleDateString("es-AR") : "-"}
+          {inv.created_at ? toArgentinaTime(inv.created_at).toLocaleDateString("es-AR") : "-"}
         </td>
         <td className="py-2.5 pr-3">
           <span className={`text-[10px] px-2 py-0.5 rounded-full border font-medium ${statusColor}`}>

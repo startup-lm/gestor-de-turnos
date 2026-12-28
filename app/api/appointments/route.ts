@@ -15,7 +15,7 @@ import {
 } from "@/lib/schemas";
 import { normalizePhone } from "@/utils/phone";
 import { fetchAllRows } from "@/lib/supabase/fetchAllRows";
-import { addDaysToDay } from "@/lib/dates/argentina";
+import { addDaysToDay, todayInArgentina } from "@/lib/dates/argentina";
 import {
   addMinutesToTime,
   isPastInArgentina,
@@ -222,7 +222,7 @@ export async function POST(request: Request) {
   // Asegurar registro de cliente en tabla clients desde el servidor
   if (!finalClientId && client && canonicalPhone && canonicalPhone !== "0000000000" && finalType !== "block") {
     try {
-      const today = new Date().toISOString().split("T")[0];
+      const today = todayInArgentina();
       const norm = normalizePhone(canonicalPhone);
       const { data: existingClient } = await supabaseAdmin
         .from("clients")

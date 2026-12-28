@@ -6,6 +6,12 @@ y este proyecto se rige bajo [Semantic Versioning (SemVer)](https://semver.org/l
 
 ---
 
+## [1.14.3] - 2026-12-28
+
+### Corregido
+- Fechas: todo el sistema usa la hora argentina. Desde las 21:00, la última visita del cliente y el nombre del CSV de comprobantes ya no quedan con la fecha del día siguiente.
+- Fechas: turnos, períodos y comprobantes se ven igual aunque el dispositivo tenga otra zona horaria.
+
 ## [1.14.2] - 2026-12-28
 
 ### Corregido

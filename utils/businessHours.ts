@@ -1,4 +1,5 @@
 import { GlobalHours } from "@/lib/types/BusinessHours";
+import { nowInArgentina } from "@/lib/dates/argentina";
 
 export type BusinessOpenStatus = {
   isOpen: boolean;
@@ -59,7 +60,7 @@ function formatDaysSummary(closedDays: number[] = []): string {
  */
 export function getBusinessOpenStatus(
   hours: GlobalHours | null | undefined,
-  date: Date = new Date()
+  date: Date = nowInArgentina()
 ): BusinessOpenStatus {
   if (!hours || !hours.open_time || !hours.close_time) {
     return { isOpen: true, statusText: "Abierto Ahora" };

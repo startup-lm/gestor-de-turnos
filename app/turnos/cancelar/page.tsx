@@ -266,7 +266,7 @@ export default function CancelarTurnoPage() {
                     Fecha
                   </span>
                   <span className="font-bold text-sm text-[var(--foreground)] capitalize">
-                    {format(new Date(`${appointment.date}T00:00:00-03:00`), "EEEE d 'de' MMMM", {
+                    {format(new Date(`${appointment.date}T00:00:00`), "EEEE d 'de' MMMM", {
                       locale: es,
                     })}
                   </span>

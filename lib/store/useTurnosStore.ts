@@ -1,6 +1,7 @@
 import { create } from "zustand";
 import { Appointment } from "@/lib/types/Appointment";
 import { CalendarEvent } from "@/lib/types/CalendarEvent";
+import { nowInArgentina } from "@/lib/dates/argentina";
 
 interface TurnosState {
   isReservarOpen: boolean;
@@ -23,7 +24,7 @@ export const useTurnosStore = create<TurnosState>((set) => ({
   isReservarOpen: false,
   isDetailOpen: false,
   selectedAppointment: null,
-  selectedDate: new Date(),
+  selectedDate: nowInArgentina(),
   events: [],
   calendarRefreshSignal: 0,
 

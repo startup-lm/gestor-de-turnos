@@ -8,6 +8,7 @@ import { resolveEndpoints } from "@/lib/arca/endpoints";
 import { certificateExpiry, getAccessTicket, withAccessTicket } from "@/lib/arca/wsaa";
 import { dummy, lastAuthorized, pointsOfSale } from "@/lib/arca/wsfe";
 import type { ArcaTestResult } from "@/lib/types/Arca";
+import { todayInArgentina } from "@/lib/dates/argentina";
 
 export const runtime = "nodejs";
 export const maxDuration = 60;
@@ -15,10 +16,7 @@ export const maxDuration = 60;
 const detail = (err: unknown) => (err instanceof ArcaError ? err.message : "Error inesperado");
 
 function formatArDate(d: Date): string {
-  const day = String(d.getDate()).padStart(2, "0");
-  const month = String(d.getMonth() + 1).padStart(2, "0");
-  const year = d.getFullYear();
-  return `${day}/${month}/${year}`;
+  return todayInArgentina(d).split("-").reverse().join("/");
 }
 
 /** Probar conexión: servidores de ARCA, login con el certificado, vencimiento, punto de venta y último comprobante */

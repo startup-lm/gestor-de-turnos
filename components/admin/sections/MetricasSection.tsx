@@ -4,7 +4,7 @@ import React, { useState, useMemo, useCallback } from "react";
 import dynamic from "next/dynamic";
 import Link from "next/link";
 import { AlertTriangle, ArrowRight } from "lucide-react";
-import { formatLocalDate } from "@/lib/dates/argentina";
+import { formatLocalDate, nowInArgentina } from "@/lib/dates/argentina";
 import { useDashboardData, ViewMode } from "@/lib/hooks/useDashboardData";
 import DashboardToolbar from "@/components/dashboard/DashboardToolbar";
 import Metrics from "@/components/dashboard/Metrics";
@@ -42,7 +42,7 @@ export default function MetricasSection({ initialBarbers }: Readonly<Props>) {
 
   // Inicialización de rango de fechas: "Este Mes"
   const initialDates = useMemo(() => {
-    const now = new Date();
+    const now = nowInArgentina();
     const startOfMonth = new Date(now.getFullYear(), now.getMonth(), 1, 0, 0, 0);
     const endOfMonth = new Date(now.getFullYear(), now.getMonth() + 1, 0, 23, 59, 59);
     return { start: startOfMonth, end: endOfMonth };

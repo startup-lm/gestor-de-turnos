@@ -164,7 +164,7 @@ export default function TurnosClient({ initialBarbers, initialServices }: Readon
   const handleSlotClick = useCallback(
     (appt: Appointment, evts: CalendarEvent[]) => {
       // Preservar la fecha y hora seleccionada
-      const slotDate = new Date(`${appt.date}T${appt.start_time}:00-03:00`);
+      const slotDate = new Date(`${appt.date}T${appt.start_time}:00`);
       savedScrollY.current = window.scrollY;
       closeDetail();
       openReservar(slotDate, evts);

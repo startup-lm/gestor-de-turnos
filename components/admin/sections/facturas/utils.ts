@@ -1,12 +1,6 @@
 import type { ArcaInvoiceRecord } from "@/lib/types/Arca";
 import { SOURCE_LABELS, DOC_TYPE_LABELS } from "./constants";
-
-export function formatDateISO(d: Date): string {
-  const year = d.getFullYear();
-  const month = String(d.getMonth() + 1).padStart(2, "0");
-  const day = String(d.getDate()).padStart(2, "0");
-  return `${year}-${month}-${day}`;
-}
+import { toArgentinaTime, todayInArgentina } from "@/lib/dates/argentina";
 
 export function exportToCsv(invoices: ArcaInvoiceRecord[]) {
   const headers = [
@@ -23,7 +17,7 @@ export function exportToCsv(invoices: ArcaInvoiceRecord[]) {
     "Doc. Nro.",
   ];
   const rows = invoices.map((inv) => [
-    inv.created_at ? new Date(inv.created_at).toLocaleDateString("es-AR") : "-",
+    inv.created_at ? toArgentinaTime(inv.created_at).toLocaleDateString("es-AR") : "-",
     inv.status,
     inv.total.toFixed(2),
     inv.customer_name ?? "Cons. Final",
@@ -44,7 +38,7 @@ export function exportToCsv(invoices: ArcaInvoiceRecord[]) {
   const url = URL.createObjectURL(blob);
   const a = document.createElement("a");
   a.href = url;
-  a.download = `comprobantes_arca_${new Date().toISOString().slice(0, 10)}.csv`;
+  a.download = `comprobantes_arca_${todayInArgentina()}.csv`;
   a.click();
   URL.revokeObjectURL(url);
 }

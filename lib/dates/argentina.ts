@@ -30,6 +30,29 @@ export function formatLocalDate(d: Date): string {
 }
 
 /**
+ * Fecha y hora de Argentina de un instante, puestas en los componentes locales de un `Date`
+ * (la convención del calendario y los turnos), sea cual sea la zona del equipo.
+ * Solo sirve para mostrar o calcular días: su `getTime()` no es el instante real.
+ */
+export function toArgentinaTime(value: string | number | Date): Date {
+  const shifted = new Date(new Date(value).getTime() - ARGENTINA_OFFSET_HOURS * 3600 * 1000);
+  return new Date(
+    shifted.getUTCFullYear(),
+    shifted.getUTCMonth(),
+    shifted.getUTCDate(),
+    shifted.getUTCHours(),
+    shifted.getUTCMinutes(),
+    shifted.getUTCSeconds(),
+    shifted.getUTCMilliseconds()
+  );
+}
+
+/** "Ahora" en Argentina, con la misma convención que `toArgentinaTime`. */
+export function nowInArgentina(now: Date = new Date()): Date {
+  return toArgentinaTime(now);
+}
+
+/**
  * Límite UTC para filtrar `created_at`: si ya viene con hora ("...T..."), se usa tal cual;
  * si es un día "YYYY-MM-DD", se convierte al inicio o fin de ese día en Argentina.
  */
@@ -53,8 +76,8 @@ export function addDaysToDay(day: string, delta: number): string {
   return date.toISOString().slice(0, 10);
 }
 
-/** Rango "YYYY-MM-DD" de la semana (lunes a domingo) que contiene a `now`, en hora local. */
-export function currentWeekDayRange(now: Date = new Date()): { start: string; end: string } {
+/** Rango "YYYY-MM-DD" de la semana (lunes a domingo) que contiene a `now` (por defecto, hoy en Argentina). */
+export function currentWeekDayRange(now: Date = nowInArgentina()): { start: string; end: string } {
   return {
     start: formatLocalDate(startOfWeek(now, { weekStartsOn: 1 })),
     end: formatLocalDate(endOfWeek(now, { weekStartsOn: 1 })),
