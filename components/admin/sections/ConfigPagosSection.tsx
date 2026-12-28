@@ -171,7 +171,7 @@ export default function ConfigPagosSection() {
         <h3 className="text-sm font-bold tracking-wider text-[var(--accent)]">
           Métodos principales (activar o desactivar)
         </h3>
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5 gap-3.5">
+        <div className="grid grid-cols-1 sm:grid-cols-2 2xl:grid-cols-3 gap-3.5">
           {PRESET_METHODS.map((preset) => {
             const isActive = paymentMethods.includes(preset.name);
             return (
@@ -185,14 +185,14 @@ export default function ConfigPagosSection() {
                     : "!bg-[var(--foreground)]/5 !border-[var(--foreground)]/10 opacity-70 hover:opacity-100"
                 }`}
               >
-                <div className={`p-2.5 rounded-xl border ${preset.color}`}>
+                <div className={`shrink-0 p-2.5 rounded-xl border ${preset.color}`}>
                   <preset.icon className="w-5 h-5" />
                 </div>
-                <div className="flex-1">
-                  <div className="flex items-center justify-between">
-                    <h4 className="text-sm font-bold !text-white">{preset.name}</h4>
+                <div className="flex-1 min-w-0">
+                  <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1">
+                    <h4 className="min-w-0 break-words text-sm font-bold !text-white">{preset.name}</h4>
                     <span
-                      className={`text-[10px] font-bold px-2 py-0.5 rounded-full ${
+                      className={`shrink-0 whitespace-nowrap text-[10px] font-bold px-2 py-0.5 rounded-full ${
                         isActive
                           ? "bg-emerald-500/20 !text-emerald-400"
                           : "bg-slate-800 !text-slate-400"
