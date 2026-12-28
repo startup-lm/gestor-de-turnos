@@ -64,7 +64,7 @@ El sistema está diseñado para que todos sus valores de negocio (nombre, horari
 Para proteger la integridad de los datos financieros, personales y de agenda, implementamos una estrategia de seguridad multicapa:
 * **Capa de Servidor (`middleware.ts`):** Protege `/admin` y las pantallas de detalle del personal (`/turno/[id]`, `/venta/[id]`). Comprueba si existe un token de sesión válido usando `supabase.auth.getUser()` en el servidor. Si no existe, redirige a `/login` impidiendo que se descargue código de páginas privadas.
 * **Capa de Página (`app/admin/page.tsx`):** Carga los datos con `requireBarberOrAdmin()`. Dentro de `/admin`, cada sección valida el rol: un barbero ve sus turnos, ventas, métricas y su perfil; el resto es solo del admin.
-* **Guard de Recuperación de Contraseña (`app/recuperar-contrasena`):** Realiza un chequeo inmediato en el montaje mediante `auth.getSession()`. Si no hay una sesión activa de restauración, redirige de inmediato al inicio.
+* **Guard de Recuperación de Contraseña (`app/recuperar-contrasena`):** El enlace del correo (plantilla `supabase/templates/recovery.html`, que se carga a mano en cada Supabase) trae un token que se canjea recién al enviar el formulario, así funciona en cualquier dispositivo. Un enlace vencido, usado o incompleto se explica en pantalla y ofrece pedir otro.
 
 ### 4. Soporte PWA (Progressive Web App)
 La aplicación cuenta con soporte PWA nativo configurado mediante:
