@@ -57,7 +57,10 @@ async function visibleFreeSlot(page: Page) {
         const box = slot.getBoundingClientRect();
         const x = box.x + box.width / 2;
         const y = box.y + box.height / 2;
-        if (box.top >= 0 && box.bottom <= window.innerHeight && document.elementFromPoint(x, y) === slot) {
+        if (box.top < 0 || box.bottom > window.innerHeight) continue;
+        // La capa de turnos cubre toda la columna: alcanza con caer en la misma columna y fuera de un turno
+        const hit = document.elementFromPoint(x, y);
+        if (hit && hit.closest(".rbc-day-slot") === slot.closest(".rbc-day-slot") && !hit.closest(".rbc-event")) {
           return { x, y };
         }
       }
