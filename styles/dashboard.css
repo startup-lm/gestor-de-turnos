@@ -234,7 +234,7 @@
 
 .rdrMonthAndYearPickers select {
   color: var(--foreground) !important;
-  background: rgba(17, 24, 39, 0.8) !important;
+  background: color-mix(in srgb, var(--bg-carousel) 80%, transparent) !important;
   border: 1px solid rgba(249, 250, 251, 0.1) !important;
   padding: 2px 8px !important;
   border-radius: 6px !important;
@@ -307,7 +307,7 @@
   appearance: none !important;
   -webkit-appearance: none !important;
   width: 100% !important;
-  background: rgba(17, 24, 39, 0.8) !important;
+  background: color-mix(in srgb, var(--bg-carousel) 80%, transparent) !important;
   border: 1px solid rgba(249, 250, 251, 0.1) !important;
   color: var(--foreground) !important;
   padding: 0.75rem 2.5rem 0.75rem 1rem !important;
@@ -322,7 +322,7 @@
 
 .premium-select:hover {
   border-color: rgba(223, 186, 115, 0.4) !important;
-  background: rgba(17, 24, 39, 0.9) !important;
+  background: color-mix(in srgb, var(--bg-carousel) 90%, transparent) !important;
 }
 
 .premium-select:focus {

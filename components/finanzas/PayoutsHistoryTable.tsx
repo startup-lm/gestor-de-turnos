@@ -174,7 +174,7 @@ export default function PayoutsHistoryTable({ barbers, refreshKey }: Readonly<Pr
                             </span>
                           )}
                           {p.is_opening_balance && (
-                            <span className="inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-bold bg-[var(--accent)]/15 border border-[var(--accent)]/30 text-[var(--accent)]">
+                            <span className="inline-flex items-center whitespace-nowrap px-1.5 py-0.5 rounded text-[10px] font-bold bg-[var(--accent)]/15 border border-[var(--accent)]/30 text-[var(--accent)]">
                               Saldo inicial
                             </span>
                           )}
@@ -306,7 +306,7 @@ export default function PayoutsHistoryTable({ barbers, refreshKey }: Readonly<Pr
                         </span>
                       )}
                       {p.is_opening_balance && (
-                        <span className="inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-bold bg-[var(--accent)]/15 border border-[var(--accent)]/30 text-[var(--accent)]">
+                        <span className="inline-flex items-center whitespace-nowrap px-1.5 py-0.5 rounded text-[10px] font-bold bg-[var(--accent)]/15 border border-[var(--accent)]/30 text-[var(--accent)]">
                           Saldo inicial
                         </span>
                       )}

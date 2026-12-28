@@ -34,7 +34,7 @@
   z-index: 30;
   height: auto;
   border-bottom: 1px solid rgba(255, 255, 255, 0.1);
-  background-color: rgba(11, 19, 43, 0.95);
+  background-color: color-mix(in srgb, var(--surface-toast) 95%, transparent);
   backdrop-filter: blur(12px);
   -webkit-backdrop-filter: blur(12px);
 }
@@ -46,7 +46,7 @@
     height: calc(100vh - var(--navbar-height, 105px));
     border-bottom: none;
     border-right: 1px solid rgba(255, 255, 255, 0.1);
-    background-color: rgba(11, 19, 43, 0.4);
+    background-color: color-mix(in srgb, var(--surface-toast) 40%, transparent);
     overflow: hidden;
     align-self: flex-start;
   }
