@@ -20,4 +20,11 @@ test.describe("Navegación pública de la plataforma", () => {
     await page.goto("/nosotros");
     await expect(page.getByRole("heading", { name: /nosotros/i })).toBeVisible();
   });
+
+  for (const path of ["/dashboard", "/barbers/1", "/admin/ventas"]) {
+    test(`la dirección vieja ${path} sin sesión lleva al login`, async ({ page }) => {
+      await page.goto(path);
+      await expect(page).toHaveURL(/\/login/);
+    });
+  }
 });
