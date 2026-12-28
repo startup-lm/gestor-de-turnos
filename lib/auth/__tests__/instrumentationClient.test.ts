@@ -23,7 +23,7 @@ describe("instrumentation-client", () => {
 
     await import("@/instrumentation-client");
 
-    expect(sentry.hrefAtInit).toEqual(["https://local.example/recuperar-contrasena"]);
+    expect(sentry.hrefAtInit).toEqual(["https://local.example/recuperar-contrasena#error=invalid_link"]);
     const { captureRecoveryToken } = await import("@/lib/auth/recoveryLink");
     expect(captureRecoveryToken()).toBe("abc");
   });

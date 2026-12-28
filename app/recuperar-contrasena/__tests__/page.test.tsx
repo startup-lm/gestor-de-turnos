@@ -26,6 +26,7 @@ vi.mock("next/navigation", () => ({ useRouter: () => router, usePathname: () => 
 
 const PAGE = "https://local.example/recuperar-contrasena";
 const TOKEN_LINK = `${PAGE}#token_hash=abc&type=recovery`;
+const MARKED_PAGE = `${PAGE}#error=invalid_link`;
 const GENERIC_ERROR = "No pudimos cambiar la contraseña. Intentá de nuevo en unos minutos.";
 
 const setURL = (url: string) =>
@@ -103,7 +104,7 @@ describe("recuperar-contrasena: enlace con token", () => {
     expect(await findForm()).toBeInTheDocument();
     expect(screen.getByRole("heading", { level: 1, name: "Cambiar contraseña" })).toBeInTheDocument();
     expect(auth.verifyOtp).not.toHaveBeenCalled();
-    expect(window.location.href).toBe(PAGE);
+    expect(window.location.href).toBe(MARKED_PAGE);
     expectNoRedirect();
   });
 
@@ -192,7 +193,7 @@ describe("recuperar-contrasena: enlace con token", () => {
     );
     await findForm();
     expect(auth.verifyOtp).not.toHaveBeenCalled();
-    expect(window.location.href).toBe(PAGE);
+    expect(window.location.href).toBe(MARKED_PAGE);
 
     await send();
 
@@ -224,6 +225,21 @@ describe("recuperar-contrasena: enlace con token", () => {
     await expectSuccess();
     expect(auth.verifyOtp).toHaveBeenCalledTimes(1);
     expect(auth.updateUser).toHaveBeenCalledTimes(1);
+  });
+
+  it("al recargar con otra sesión abierta no muestra el formulario", async () => {
+    sessionUser = "user-2";
+    const first = render(<ResetPasswordPage />);
+    await findForm();
+
+    // Recarga: se pierde la memoria y queda la URL que hay en la barra
+    first.unmount();
+    clearRecoveryToken();
+    render(<ResetPasswordPage />);
+
+    await expectInvalidLink();
+    expect(auth.updateUser).not.toHaveBeenCalled();
+    expectNoRedirect();
   });
 
   it.each([

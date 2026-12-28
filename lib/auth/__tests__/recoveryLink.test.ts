@@ -60,7 +60,7 @@ describe("captureRecoveryToken", () => {
 
     expect(captureRecoveryToken()).toBe("abc");
 
-    expect(window.location.href).toBe(PAGE);
+    expect(window.location.href).toBe(`${PAGE}#error=invalid_link`);
     expect(localStorage.length).toBe(0);
     expect(sessionStorage.length).toBe(0);
   });
@@ -72,7 +72,7 @@ describe("captureRecoveryToken", () => {
     captureRecoveryToken();
 
     expect(window.history.state).toEqual({ marca: "next" });
-    expect(window.location.hash).toBe("");
+    expect(window.location.hash).toBe("#error=invalid_link");
   });
 
   it("sigue devolviendo el token en llamadas posteriores", () => {
@@ -80,6 +80,15 @@ describe("captureRecoveryToken", () => {
 
     captureRecoveryToken();
 
+    expect(captureRecoveryToken()).toBe("abc");
+  });
+
+  it("marca la URL sin perder el token en memoria", () => {
+    setURL(`${PAGE}#token_hash=abc&type=recovery`);
+
+    captureRecoveryToken();
+
+    expect(readRecoveryLink(window.location.href).failed).toBe(true);
     expect(captureRecoveryToken()).toBe("abc");
   });
 
