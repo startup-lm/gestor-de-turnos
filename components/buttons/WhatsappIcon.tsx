@@ -6,20 +6,18 @@ import { sendWhatsAppMessage } from "@/utils/whatsapp";
 import { useBusinessContext } from "@/lib/context/BusinessContext";
 import { useAuth } from "@/lib/auth/AuthContext";
 import { getPaths } from "@/utils/paths";
+import { normalizePathname } from "@/lib/navigation/normalizePathname";
 
 export default function WhatsappIcon() {
   const pathname = usePathname();
   const { role } = useAuth();
   const { businessSettings } = useBusinessContext();
 
-  if (role !== "guest" || !pathname) {
+  const normalizedPath = normalizePathname(pathname);
+
+  if (role !== "guest" || !normalizedPath) {
     return null;
   }
-
-  const normalizedPath =
-    pathname.length > 1 && pathname.endsWith("/")
-      ? pathname.slice(0, -1)
-      : pathname;
 
   const guestNavHrefs = new Set(["/", ...getPaths("guest").map((p) => p.href)]);
 
