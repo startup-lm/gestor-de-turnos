@@ -6,6 +6,12 @@ y este proyecto se rige bajo [Semantic Versioning (SemVer)](https://semver.org/l
 
 ---
 
+## [1.16.0] - 2026-12-28
+
+### Agregado
+- Pago dividido en liquidaciones: el total se puede repartir entre varios medios de pago, y cada parte descuenta de su medio en caja y balance. El recibo, el texto de WhatsApp y el historial muestran cada medio con su importe.
+- Requiere aplicar la migración `20261228000001_payout_payment_splits.sql`.
+
 ## [1.15.2] - 2026-12-28
 
 ### Corregido

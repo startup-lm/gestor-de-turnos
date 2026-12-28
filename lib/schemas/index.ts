@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { normalizeMethod } from "@/lib/finance/cashSummary";
 import { normalizePhone } from "@/utils/phone";
 
 // --- Appointments ---
@@ -175,14 +176,45 @@ export const CashMovementInsertSchema = z.object({
 });
 
 // --- Payouts ---
+const PAYOUT_AMOUNT_ERROR = "Cada importe debe ser un número entero mayor a cero";
+
+const PayoutSplitSchema = z.object({
+  method: z
+    .string({ error: "Elegí un medio de pago" })
+    .trim()
+    .min(1, "Elegí un medio de pago")
+    .max(50, "El medio de pago es demasiado largo"),
+  amount: z.number({ error: PAYOUT_AMOUNT_ERROR }).int(PAYOUT_AMOUNT_ERROR).positive(PAYOUT_AMOUNT_ERROR),
+  reference_code: z.string().trim().max(100, "La referencia es demasiado larga").nullable().optional(),
+});
+
 export const PayoutInsertSchema = z.object({
   barber_id: z.number({ error: "Elegí un profesional" }).int().positive("Elegí un profesional"),
   period_start: z.string({ error: "El período no es válido" }).trim().regex(/^\d{4}-\d{2}-\d{2}$/, "El período no es válido"),
   period_end: z.string({ error: "El período no es válido" }).trim().regex(/^\d{4}-\d{2}-\d{2}$/, "El período no es válido"),
   advance_ids: z.array(z.number().int().positive()).optional().default([]),
-  payment_method: z.string({ error: "Elegí un medio de pago" }).trim().min(1, "Elegí un medio de pago"),
+  // Obligatorio solo sin payment_splits (ver superRefine)
+  payment_method: z.unknown().optional(),
+  payment_splits: z
+    .array(PayoutSplitSchema)
+    .min(2, "Dividí el pago en al menos dos medios")
+    .max(20, "Se puede dividir en hasta 20 medios")
+    .refine(
+      (splits) => new Set(splits.map((s) => normalizeMethod(s.method))).size === splits.length,
+      "Hay un medio de pago repetido"
+    )
+    .nullable()
+    .optional(),
   reference_code: z.string().trim().max(100).nullable().optional(),
   receipt_notes: z.string().trim().max(1000).nullable().optional(),
+}).transform(({ payment_method, ...data }, ctx) => {
+  if (data.payment_splits) return { ...data, payment_method: undefined };
+  const method = typeof payment_method === "string" ? payment_method.trim() : "";
+  if (!method) {
+    ctx.addIssue({ code: "custom", message: "Elegí un medio de pago" });
+    return z.NEVER;
+  }
+  return { ...data, payment_method: method };
 });
 
 // --- Google Reviews ---

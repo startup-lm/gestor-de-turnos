@@ -50,3 +50,45 @@ describe("PayoutsHistoryTable: saldo inicial", () => {
     expect(screen.queryByText("Saldo inicial")).toBeNull();
   });
 });
+
+describe("PayoutsHistoryTable: pago dividido", () => {
+  const split = () =>
+    payout({
+      total_paid: 10000,
+      payment_method: "Efectivo + Mercado Pago",
+      payment_splits: [
+        { method: "Efectivo", amount: 6000, reference_code: null },
+        { method: "Mercado Pago", amount: 4000, reference_code: "OP-1" },
+      ],
+    });
+
+  it("muestra una etiqueta con ícono por medio en las dos vistas", async () => {
+    const table = await renderWith([split()]);
+
+    for (const text of ["Efectivo $6.000", "Mercado Pago $4.000"]) {
+      expect(within(table).getAllByText(text)).toHaveLength(1);
+      const labels = screen.getAllByText(text);
+      expect(labels).toHaveLength(2);
+      for (const label of labels) {
+        expect(label.parentElement?.querySelector("svg")).not.toBeNull();
+      }
+    }
+  });
+
+  it("las etiquetas y la línea de fecha de pago pueden pasar a otra línea", async () => {
+    await renderWith([split()]);
+
+    for (const label of screen.getAllByText("Efectivo $6.000")) {
+      expect(label.closest(".flex-wrap")).not.toBeNull();
+    }
+    expect(screen.getByText(/Fecha de pago:/).parentElement).toHaveClass("flex-wrap");
+  });
+
+  it("una liquidación de un solo medio se ve como antes", async () => {
+    const table = await renderWith([payout({ total_paid: 10000, payment_splits: null })]);
+
+    expect(within(table).getAllByText("Efectivo")).toHaveLength(1);
+    expect(screen.getAllByText("Efectivo")).toHaveLength(2);
+    expect(screen.queryByText("Efectivo $10.000")).toBeNull();
+  });
+});

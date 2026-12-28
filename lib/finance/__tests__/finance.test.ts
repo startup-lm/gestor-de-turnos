@@ -61,6 +61,20 @@ describe("computeCashSummary", () => {
     expect(result.rows.map((r) => [r.method, r.net])).toEqual([["Efectivo", 0], ["Transferencia", 0]]);
   });
 
+  it("los dos egresos de una liquidación dividida restan cada uno de su medio", () => {
+    const result = computeCashSummary({
+      methods: ["Efectivo", "Mercado Pago"],
+      appointments: [],
+      sales: [],
+      movements: [
+        { type: "commission_payout", amount: 6000, payment_method: "Efectivo" },
+        { type: "commission_payout", amount: 4000, payment_method: "Mercado Pago" },
+      ],
+    });
+    expect(result.rows.map((r) => [r.method, r.outcome])).toEqual([["Efectivo", 6000], ["Mercado Pago", 4000]]);
+    expect(result.totals.outcome).toBe(10000);
+  });
+
   it("normalizeMethod", () => {
     expect(normalizeMethod(" MercadoPago ")).toBe("Mercado Pago");
     expect(normalizeMethod("")).toBe("Sin especificar");
@@ -79,6 +93,86 @@ describe("buildPayoutWhatsAppText", () => {
     expect(text).toContain("01/11/2026 al 15/11/2026");
     expect(text).toContain("$46.500");
     expect(text).not.toMatch(/autom[aá]ticamente/);
+  });
+});
+
+describe("buildPayoutWhatsAppText con pago dividido", () => {
+  const base = {
+    id: 12, barber_id: 1, period_start: "2026-11-01", period_end: "2026-11-15",
+    cuts_count: 10, cuts_commission_amount: 10000, sales_count: 0, sales_commission_amount: 0,
+    advances_deducted: 0, total_paid: 10000, payment_method: "Efectivo + Mercado Pago",
+    payment_date: "2026-11-16", paid_by: "a@b.com",
+  };
+  const head = [
+    "💈 *Liquidación #12*",
+    "",
+    "👤 *Profesional:* Lucas",
+    "📅 *Período:* 01/11/2026 al 15/11/2026",
+    "",
+    "✂️ Cortes: 10 · comisión $10.000",
+    "🛍️ Ventas: 0 · comisión $0",
+    "",
+    "💰 *Total pagado:* $10.000",
+  ];
+
+  it("lista cada medio con su importe y su referencia, sin la línea de referencia general", () => {
+    const text = buildPayoutWhatsAppText(
+      {
+        ...base,
+        reference_code: "GENERAL",
+        payment_splits: [
+          { method: "Efectivo", amount: 6000, reference_code: null },
+          { method: "Mercado Pago", amount: 4000, reference_code: "OP-1" },
+        ],
+      },
+      "Lucas"
+    );
+    expect(text).toBe(
+      [
+        ...head,
+        "💳 *Medios de pago:*",
+        "• Efectivo: $6.000",
+        "• Mercado Pago: $4.000 (ref. OP-1)",
+        "📆 *Fecha de pago:* 16/11/2026",
+      ].join("\n")
+    );
+  });
+
+  it("sin referencias no agrega el paréntesis", () => {
+    const text = buildPayoutWhatsAppText(
+      {
+        ...base,
+        payment_splits: [
+          { method: "Efectivo", amount: 6000 },
+          { method: "Mercado Pago", amount: 4000, reference_code: null },
+        ],
+      },
+      "Lucas"
+    );
+    expect(text).toBe(
+      [
+        ...head,
+        "💳 *Medios de pago:*",
+        "• Efectivo: $6.000",
+        "• Mercado Pago: $4.000",
+        "📆 *Fecha de pago:* 16/11/2026",
+      ].join("\n")
+    );
+  });
+
+  it("con payment_splits null el texto es el de siempre", () => {
+    const text = buildPayoutWhatsAppText(
+      { ...base, payment_method: "Mercado Pago", reference_code: "OP-7", payment_splits: null },
+      "Lucas"
+    );
+    expect(text).toBe(
+      [
+        ...head,
+        "💳 *Medio de pago:* Mercado Pago",
+        "📆 *Fecha de pago:* 16/11/2026",
+        "🔖 *Referencia:* OP-7",
+      ].join("\n")
+    );
   });
 });
 
