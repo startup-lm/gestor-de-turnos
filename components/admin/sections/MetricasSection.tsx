@@ -32,7 +32,10 @@ export default function MetricasSection({ initialBarbers }: Readonly<Props>) {
   const { barberId, role } = useAuth();
   const isAdmin = role === "admin";
   const activeBarbers = useMemo(() => initialBarbers.filter((b) => b.active !== false), [initialBarbers]);
-  const barbers = isAdmin ? activeBarbers : activeBarbers.filter((b) => b.id === barberId);
+  const barbers = useMemo(
+    () => (isAdmin ? activeBarbers : activeBarbers.filter((b) => b.id === barberId)),
+    [isAdmin, activeBarbers, barberId]
+  );
   const [adminSelectedBarberId, setAdminSelectedBarberId] = useState(0);
   // El barbero siempre ve lo suyo; el admin elige (0 = todos). Derivado para que se actualice cuando carga la auth
   const selectedBarberId = isAdmin ? adminSelectedBarberId : barberId;
