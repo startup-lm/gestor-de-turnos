@@ -17,7 +17,7 @@ export const createStaffAccount = async (email: string, password: string): Promi
 
 export async function resetPassword(email: string) {
   const { error } = await supabaseClient.auth.resetPasswordForEmail(email, {
-    redirectTo: `${BASE}/recuperar-contrasena`,
+    redirectTo: `${window.location.origin}/recuperar-contrasena`,
   });
   return error;
 }
