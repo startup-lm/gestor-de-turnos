@@ -6,6 +6,14 @@ y este proyecto se rige bajo [Semantic Versioning (SemVer)](https://semver.org/l
 
 ---
 
+## [1.15.1] - 2026-12-28
+
+### Corregido
+- Recuperar contraseña: el enlace del correo funciona aunque se abra en otro dispositivo o navegador.
+- Un enlace vencido, usado o incompleto lo explica y ofrece pedir otro.
+- Al cambiar la contraseña desde el enlace se cierra la sesión.
+- Requiere cargar a mano la plantilla `supabase/templates/recovery.html` en cada Supabase (Authentication → Email Templates → Reset Password).
+
 ## [1.15.0] - 2026-12-28
 
 ### Agregado

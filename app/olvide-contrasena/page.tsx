@@ -2,7 +2,7 @@ import { Metadata } from "next";
 import OlvideContrasenaClient from "./OlvideContrasenaClient";
 
 export const metadata: Metadata = {
-  title: "Recuperar Contraseña | Barbería",
+  title: "Recuperar contraseña | Barbería",
   description: "Restablece tu contraseña de acceso a la barbería.",
 };
 
