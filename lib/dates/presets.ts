@@ -1,3 +1,5 @@
+import { nowInArgentina } from "@/lib/dates/argentina";
+
 export type DatePreset = "today" | "week" | "month" | "last_month" | "custom";
 export type FixedDatePreset = Exclude<DatePreset, "custom">;
 
@@ -12,7 +14,7 @@ const startOfDay = (y: number, m: number, d: number) => new Date(y, m, d, 0, 0, 
 const endOfDay = (y: number, m: number, d: number) => new Date(y, m, d, 23, 59, 59, 999);
 
 /** Rango local [start 00:00:00.000, end 23:59:59.999] del preset. Semana = lunes a domingo. */
-export function getPresetRange(preset: FixedDatePreset, now: Date = new Date()): { start: Date; end: Date } {
+export function getPresetRange(preset: FixedDatePreset, now: Date = nowInArgentina()): { start: Date; end: Date } {
   const y = now.getFullYear();
   const m = now.getMonth();
   const d = now.getDate();

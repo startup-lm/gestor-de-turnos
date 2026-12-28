@@ -5,6 +5,7 @@ import { revalidateTag } from "next/cache";
 import { ClientUpsertSchema } from "@/lib/schemas";
 import { requireBarberOrAdmin } from "@/lib/api/auth";
 import { normalizePhone } from "@/utils/phone";
+import { todayInArgentina } from "@/lib/dates/argentina";
 
 // GET /api/clients?search=<query>
 // Búsqueda inteligente por nombre (texto) o por teléfono (numérico / E.164 / local)
@@ -71,7 +72,7 @@ export async function POST(request: Request) {
   const normalized = normalizePhone(phone);
   const canonicalPhone = normalized.isValid ? normalized.e164 : phone;
 
-  const today = new Date().toISOString().split("T")[0];
+  const today = todayInArgentina();
 
   // Buscar si ya existe por teléfono canónico o nacional
   const { data: existing } = await supabaseAdmin
