@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect, useMemo, useCallback } from "react";
+import { useState, useEffect, useLayoutEffect, useMemo, useCallback, useRef } from "react";
 import dynamic from "next/dynamic";
 import { useSearchParams } from "next/navigation";
 import { CalendarSkeleton } from "@/components/loading/Skeleton";
@@ -10,13 +10,14 @@ import { Appointment } from "@/lib/types/Appointment";
 import { useAuth } from "@/lib/auth/AuthContext";
 import { CalendarEvent } from "@/lib/types/CalendarEvent";
 import { useSelectedBarber } from "@/lib/hooks/useSelectedBarber";
-import { useIsMobile } from "@/lib/hooks/useMediaQuery";
+import { useIsCompact, useIsMobile } from "@/lib/hooks/useMediaQuery";
 import { useTurnosStore } from "@/lib/store/useTurnosStore";
 import { useShallow } from "zustand/react/shallow";
 import { useFetchOnce } from "@/lib/hooks/useFetchOnce";
 import { getServices } from "@/lib/repository/services";
 import ServiceSelectionCards from "@/components/turnos/ServiceSelectionCards";
 import BarberSelectionCards from "@/components/turnos/BarberSelectionCards";
+import TurnoInlineView from "@/components/turnos/TurnoInlineView";
 import { Check } from "lucide-react";
 
 const BookingSplitPanel = dynamic(
@@ -43,6 +44,9 @@ export default function TurnosClient({ initialBarbers, initialServices }: Readon
   const { barberId, role } = useAuth();
   const searchParams = useSearchParams();
   const isMobile = useIsMobile();
+  const isCompact = useIsCompact();
+  // Altura de la página antes de abrir el panel, para volver ahí al cerrarlo
+  const savedScrollY = useRef<number | null>(null);
 
   // Servicios disponibles
   const { data: fetchedServices = [] } = useFetchOnce<Service[]>("services", getServices);
@@ -119,6 +123,30 @@ export default function TurnosClient({ initialBarbers, initialServices }: Readon
     }))
   );
 
+  const panelOpen = Boolean(isReservarOpen || (isDetailOpen && selectedAppointment));
+  const showSidePanel = panelOpen && !isCompact;
+  const calendarHidden = panelOpen && isCompact;
+
+  // El store conserva el panel abierto al salir de /turnos; el calendario no puede montarse oculto
+  useEffect(() => {
+    closeReservar();
+    closeDetail();
+  }, [closeReservar, closeDetail]);
+
+  // El calendario no cambia de vista mientras está oculto
+  const [calendarIsMobile, setCalendarIsMobile] = useState(isMobile);
+  useEffect(() => {
+    if (!calendarHidden) setCalendarIsMobile(isMobile);
+  }, [isMobile, calendarHidden]);
+
+  useLayoutEffect(() => {
+    if (panelOpen) return;
+    if (savedScrollY.current !== null && isCompact) {
+      window.scrollTo(0, savedScrollY.current);
+    }
+    savedScrollY.current = null;
+  }, [panelOpen, isCompact]);
+
   const handleSelectService = (service: Service) => {
     setSelectedService(service);
     if (role !== "guest" && selectedBarberId !== null && selectedBarberId >= 0) {
@@ -137,6 +165,7 @@ export default function TurnosClient({ initialBarbers, initialServices }: Readon
     (appt: Appointment, evts: CalendarEvent[]) => {
       // Preservar la fecha y hora seleccionada
       const slotDate = new Date(`${appt.date}T${appt.start_time}:00-03:00`);
+      savedScrollY.current = window.scrollY;
       closeDetail();
       openReservar(slotDate, evts);
     },
@@ -153,6 +182,7 @@ export default function TurnosClient({ initialBarbers, initialServices }: Readon
   const handleEventClick = useCallback(
     (appt: Appointment) => {
       if (role !== "guest") {
+        savedScrollY.current = window.scrollY;
         handleCloseReservar();
         openDetail(appt);
       }
@@ -165,6 +195,7 @@ export default function TurnosClient({ initialBarbers, initialServices }: Readon
   };
 
   const handleResetFlow = () => {
+    savedScrollY.current = null;
     handleCloseReservar();
     setSelectedService(null);
     if (role === "guest") {
@@ -173,6 +204,20 @@ export default function TurnosClient({ initialBarbers, initialServices }: Readon
     } else {
       setCurrentStep(3);
     }
+  };
+
+  const handleStepClick = (step: 1 | 2 | 3) => {
+    if (calendarHidden) {
+      savedScrollY.current = null;
+      handleCloseReservar();
+      closeDetail();
+    }
+    setCurrentStep(step);
+  };
+
+  const handleBack = () => {
+    if (isReservarOpen) handleCloseReservar();
+    if (isDetailOpen) closeDetail();
   };
 
   return (
@@ -214,7 +259,7 @@ export default function TurnosClient({ initialBarbers, initialServices }: Readon
                 type="button"
                 disabled={!s.canClick}
                 onClick={() => {
-                  if (s.canClick) setCurrentStep(s.stepNum as 1 | 2 | 3);
+                  if (s.canClick) handleStepClick(s.stepNum as 1 | 2 | 3);
                 }}
                 className={`flex flex-col items-center gap-2 bg-[var(--background)] px-2 transition-transform ${
                   s.canClick ? "cursor-pointer hover:scale-105" : "cursor-not-allowed opacity-60"
@@ -272,14 +317,17 @@ export default function TurnosClient({ initialBarbers, initialServices }: Readon
             {/* Layout Principal: Calendario (Izquierda) + Panel Dinámico (Derecha en Desktop) */}
             <div
               className={`flex flex-col lg:flex-row items-stretch w-full relative transition-all duration-300 ${
-                (isReservarOpen || (isDetailOpen && selectedAppointment)) && !isMobile ? "gap-6" : "gap-0"
+                showSidePanel ? "gap-6" : "gap-0"
               }`}
             >
-              {/* Columna Izquierda: Calendario interactivo (siempre visible) */}
+              {/* Columna Izquierda: Calendario interactivo (se oculta, sin desmontarse, detrás de la vista compacta) */}
               <div
-                className="w-full transition-all duration-300 ease-out min-w-0 flex flex-col"
+                data-testid="turno-calendar"
+                className={`w-full transition-all duration-300 ease-out min-w-0 flex-col ${
+                  calendarHidden ? "hidden" : "flex"
+                }`}
                 style={{
-                  flex: (isReservarOpen || (isDetailOpen && selectedAppointment)) && !isMobile ? "1 1 0%" : "1 1 100%",
+                  flex: showSidePanel ? "1 1 0%" : "1 1 100%",
                 }}
               >
                 <div className="bg-[var(--background)] rounded-2xl overflow-hidden shadow-xl border border-[var(--foreground)]/10 h-full">
@@ -288,7 +336,7 @@ export default function TurnosClient({ initialBarbers, initialServices }: Readon
                     selectedBarberId={selectedBarberId}
                     barbers={initialBarbers}
                     role={role}
-                    isMobile={isMobile}
+                    isMobile={calendarIsMobile}
                     onSlotClick={handleSlotClick}
                     onEventClick={handleEventClick}
                     refreshSignal={calendarRefreshSignal}
@@ -297,10 +345,10 @@ export default function TurnosClient({ initialBarbers, initialServices }: Readon
               </div>
 
               {/* Columna Derecha: Panel de Reserva / Detalle en Desktop con deslizamiento suave */}
-              {!isMobile && (
+              {!isCompact && (
                 <div
-                  className={`transition-all duration-300 ease-out shrink-0 self-stretch ${
-                    isReservarOpen || (isDetailOpen && selectedAppointment)
+                  className={`transition-all duration-300 ease-out shrink-0 self-stretch overflow-x-clip ${
+                    panelOpen
                       ? "w-[400px] xl:w-[440px] opacity-100 translate-x-0 pointer-events-auto"
                       : "w-0 opacity-0 translate-x-8 pointer-events-none overflow-hidden"
                   }`}
@@ -308,7 +356,7 @@ export default function TurnosClient({ initialBarbers, initialServices }: Readon
                     transitionProperty: "width, opacity, transform",
                   }}
                 >
-                  <div className="w-[400px] xl:w-[440px] h-full flex flex-col">
+                  <div className="w-[400px] xl:w-[440px] sticky top-[calc(var(--navbar-height,105px)+1rem)] max-h-[calc(100dvh-var(--navbar-height,105px)-2rem)] flex flex-col">
                     {isReservarOpen && (
                       <BookingSplitPanel
                         onClose={handleCloseReservar}
@@ -323,6 +371,7 @@ export default function TurnosClient({ initialBarbers, initialServices }: Readon
                         onSelectAnotherBarber={() => setCurrentStep(2)}
                         onResetFlow={handleResetFlow}
                         onAppointmentCreated={handleAppointmentCreated}
+                        revealOnMount
                       />
                     )}
                     {isDetailOpen && selectedAppointment && (
@@ -332,6 +381,7 @@ export default function TurnosClient({ initialBarbers, initialServices }: Readon
                         appointment={selectedAppointment}
                         barbers={initialBarbers}
                         onAppointmentChanged={triggerCalendarRefresh}
+                        revealOnMount
                       />
                     )}
                   </div>
@@ -339,55 +389,43 @@ export default function TurnosClient({ initialBarbers, initialServices }: Readon
               )}
             </div>
 
-            {/* Bottom Sheet Modal para Dispositivos Móviles (< 1024px) */}
-            {(isReservarOpen || (isDetailOpen && selectedAppointment)) && isMobile && (
-              <>
-                {/* Backdrop semi-transparente */}
-                <div
-                  className="fixed inset-0 bg-black/60 backdrop-blur-sm z-40 transition-opacity"
-                  onClick={() => {
-                    if (isReservarOpen) handleCloseReservar();
-                    if (isDetailOpen) closeDetail();
-                  }}
-                />
-                {/* Drawer que sube desde abajo */}
-                <div className="fixed inset-x-0 bottom-0 z-50 max-h-[90vh] overflow-y-auto bg-[var(--bg-carousel)] rounded-t-3xl border-t-2 border-[var(--accent)]/40 shadow-2xl p-4 animate-slide-up">
-                  {/* Tirador visual de arrastre */}
-                  <div className="w-12 h-1.5 bg-slate-600 rounded-full mx-auto mb-4" />
-                  {isReservarOpen && (
-                    <BookingSplitPanel
-                      onClose={handleCloseReservar}
-                      selectedDate={selectedDate}
-                      selectedBarber={selectedBarber?.name || ""}
-                      selectedBarberId={selectedBarberId}
-                      events={events}
-                      barbers={initialBarbers}
-                      selectedService={selectedService}
-                      onServiceChange={setSelectedService}
-                      onSelectAnotherService={() => {
-                        handleCloseReservar();
-                        setCurrentStep(1);
-                      }}
-                      onSelectAnotherBarber={() => {
-                        handleCloseReservar();
-                        setCurrentStep(2);
-                      }}
-                      onResetFlow={handleResetFlow}
-                      onAppointmentCreated={handleAppointmentCreated}
-                    />
-                  )}
-                  {isDetailOpen && selectedAppointment && (
-                    <AppointmentDetailsSplitPanel
-                      key={selectedAppointment.id}
-                      onClose={closeDetail}
-                      appointment={selectedAppointment}
-                      barbers={initialBarbers}
-                      onAppointmentChanged={triggerCalendarRefresh}
-                      isMobileModal
-                    />
-                  )}
-                </div>
-              </>
+            {/* Vista en pantalla para < 1024px: reemplaza al calendario */}
+            {calendarHidden && (
+              <TurnoInlineView onBack={handleBack}>
+                {isReservarOpen && (
+                  <BookingSplitPanel
+                    onClose={handleCloseReservar}
+                    selectedDate={selectedDate}
+                    selectedBarber={selectedBarber?.name || ""}
+                    selectedBarberId={selectedBarberId}
+                    events={events}
+                    barbers={initialBarbers}
+                    selectedService={selectedService}
+                    onServiceChange={setSelectedService}
+                    onSelectAnotherService={() => {
+                      savedScrollY.current = null;
+                      handleCloseReservar();
+                      setCurrentStep(1);
+                    }}
+                    onSelectAnotherBarber={() => {
+                      savedScrollY.current = null;
+                      handleCloseReservar();
+                      setCurrentStep(2);
+                    }}
+                    onResetFlow={handleResetFlow}
+                    onAppointmentCreated={handleAppointmentCreated}
+                  />
+                )}
+                {isDetailOpen && selectedAppointment && (
+                  <AppointmentDetailsSplitPanel
+                    key={selectedAppointment.id}
+                    onClose={closeDetail}
+                    appointment={selectedAppointment}
+                    barbers={initialBarbers}
+                    onAppointmentChanged={triggerCalendarRefresh}
+                  />
+                )}
+              </TurnoInlineView>
             )}
           </div>
         )}
@@ -405,21 +443,8 @@ export default function TurnosClient({ initialBarbers, initialServices }: Readon
             transform: translateY(0);
           }
         }
-        @keyframes slideUp {
-          from {
-            opacity: 0;
-            transform: translateY(100%);
-          }
-          to {
-            opacity: 1;
-            transform: translateY(0);
-          }
-        }
         .animate-fade-in {
           animation: fadeIn 350ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
-        }
-        .animate-slide-up {
-          animation: slideUp 350ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
         }
       `}</style>
     </div>

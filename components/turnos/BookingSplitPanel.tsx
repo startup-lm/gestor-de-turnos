@@ -11,6 +11,7 @@ import { Service } from "@/lib/types/Services";
 import { Barber } from "@/lib/types/Barbers";
 import { CalendarEvent } from "@/lib/types/CalendarEvent";
 import { useReservarLogic } from "@/lib/hooks/useReservarLogic";
+import { useRevealOnMount } from "@/lib/hooks/useRevealOnMount";
 import { useBusinessContext } from "@/lib/context/BusinessContext";
 import { sendConfirmAppointment } from "@/utils/whatsapp";
 import ClientAutocompleteFields from "./ClientAutocompleteFields";
@@ -30,6 +31,7 @@ interface Props {
   onSelectAnotherBarber?: () => void;
   onResetFlow?: () => void;
   onServiceChange?: (service: Service | null) => void;
+  revealOnMount?: boolean;
 }
 
 export default function BookingSplitPanel({
@@ -44,7 +46,9 @@ export default function BookingSplitPanel({
   onSelectAnotherService,
   onSelectAnotherBarber,
   onResetFlow,
+  revealOnMount = false,
 }: Readonly<Props>) {
+  const panelRef = useRevealOnMount<HTMLDivElement>(revealOnMount, selectedDate.getTime());
   const {
     isGuest,
     services,
@@ -209,8 +213,11 @@ export default function BookingSplitPanel({
   }
 
   return (
-    <div className="bg-[var(--bg-carousel)] border border-[var(--foreground)]/10 rounded-3xl p-5 md:p-6 shadow-2xl flex flex-col justify-between h-full overflow-y-auto gap-4">
-      <div className="space-y-4">
+    <div
+      ref={panelRef}
+      className="bg-[var(--bg-carousel)] border border-[var(--foreground)]/10 rounded-3xl p-5 md:p-6 shadow-2xl flex flex-col justify-between h-full overflow-y-auto gap-4 scroll-mt-[calc(var(--navbar-height,105px)+1rem)] scroll-mb-4"
+    >
+      <div className="space-y-4 lg:min-h-32 lg:overflow-y-auto">
         {/* Header con botón cerrar */}
         <div className="flex items-center justify-between pb-3 border-b border-[var(--foreground)]/10">
           <div>
@@ -354,7 +361,7 @@ export default function BookingSplitPanel({
           </div>
         </div>
 
-        <p className="text-[11px] text-[var(--foreground)]/50 italic text-center py-0.5">
+        <p className="hidden lg:block text-[11px] text-[var(--foreground)]/50 italic text-center py-0.5">
           💡 Podés tocar cualquier otro casillero en el calendario para cambiar de horario.
         </p>
 
@@ -371,7 +378,7 @@ export default function BookingSplitPanel({
       <form
         id="form-reservar-split"
         onSubmit={handleReservar}
-        className="bg-[var(--background)]/60 border border-[var(--foreground)]/10 rounded-2xl p-5 space-y-4 shadow-inner"
+        className="bg-[var(--background)]/60 border border-[var(--foreground)]/10 rounded-2xl p-5 space-y-4 shadow-inner lg:shrink-0"
       >
         <div className="flex items-center justify-between pb-2.5 border-b border-[var(--foreground)]/10">
           <div>
