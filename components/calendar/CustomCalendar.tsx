@@ -1,7 +1,7 @@
 'use client';
 
-import React, { useCallback } from 'react';
-import { Calendar, dateFnsLocalizer, SlotInfo, ToolbarProps } from 'react-big-calendar';
+import React, { createContext, forwardRef, useCallback, useContext } from 'react';
+import { Calendar, dateFnsLocalizer, ToolbarProps } from 'react-big-calendar';
 import { ChevronLeft, ChevronRight, Calendar as CalendarIcon } from 'lucide-react';
 import { format, parse, startOfWeek, getDay } from 'date-fns';
 import { es } from 'date-fns/locale';
@@ -16,6 +16,7 @@ import { useCalendarData } from '@/lib/hooks/useCalendarData';
 import { useCalendarNavigation } from '@/lib/hooks/useCalendarNavigation';
 import DatePickerField from '../admin/DatePickerField';
 import { useBusinessContext } from '@/lib/context/BusinessContext';
+import { formatLocalDate } from '@/lib/dates/argentina';
 
 const locales = {
   es,
@@ -88,6 +89,50 @@ function CustomCalendarToolbar({ label, onNavigate }: ToolbarProps<CalendarEvent
   );
 }
 
+type SlotRange = { start: Date; end: Date };
+
+const SlotClickContext = createContext<((range: SlotRange) => void) | null>(null);
+
+interface SlotDayColumnProps {
+  children?: React.ReactNode;
+  className?: string;
+  style?: React.CSSProperties;
+  slotMetrics: {
+    closestSlotFromPoint: (point: { y: number }, bounds: { top: number; bottom: number }) => Date;
+    nextSlot: (slot: Date) => Date;
+  };
+}
+
+// El horario se abre con `click` (no con la selección de la librería): un toque corto
+// responde y un deslizamiento desplaza la página sin abrir nada
+const SlotDayColumn = forwardRef<HTMLDivElement, SlotDayColumnProps>(function SlotDayColumn(
+  { children, className, style, slotMetrics },
+  ref
+) {
+  const onSlotClick = useContext(SlotClickContext);
+
+  const handleClick = (event: React.MouseEvent<HTMLDivElement>) => {
+    // Los turnos los atiende onSelectEvent
+    if ((event.target as Element).closest('.rbc-event')) return;
+    const start = slotMetrics.closestSlotFromPoint(
+      { y: event.clientY },
+      event.currentTarget.getBoundingClientRect()
+    );
+    onSlotClick?.({ start, end: slotMetrics.nextSlot(start) });
+  };
+
+  return (
+    <div className={className} style={style} ref={ref} onClick={handleClick}>
+      {children}
+    </div>
+  );
+});
+
+const calendarComponents = {
+  toolbar: CustomCalendarToolbar,
+  dayColumnWrapper: SlotDayColumn as unknown as React.ComponentType,
+};
+
 const parseHHMM = (s: string) => {
   const [h, m] = s.split(':').map(Number);
   return { H: h ?? 0, M: m ?? 0 };
@@ -126,7 +171,7 @@ function CustomCalendarComponent({ selectedBarberId, barbers, role, isMobile, on
   const availableViews = isMobile ? { day: true } : { week: true };
 
   const handleSelectSlot = useCallback(
-    (slotInfo: SlotInfo) => {
+    (slotInfo: SlotRange) => {
       const now = new Date();
       if (slotInfo.start < now && role === "guest") return;
       if (isClosedDay(slotInfo.start) || isLunchBreak(slotInfo.start)) return;
@@ -158,7 +203,7 @@ function CustomCalendarComponent({ selectedBarberId, barbers, role, isMobile, on
       const appt: Appointment = {
         id: 0,
         barber_id: selectedBarberId,
-        date: slotInfo.start.toISOString().slice(0, 10),
+        date: formatLocalDate(slotInfo.start),
         start_time: slotInfo.start.toTimeString().slice(0, 5),
         end_time: slotInfo.end.toTimeString().slice(0, 5),
         client: '',
@@ -260,35 +305,32 @@ function CustomCalendarComponent({ selectedBarberId, barbers, role, isMobile, on
       )}
 
       <div className="custom-calendar p-6 rounded-lg">
-        <Calendar
-          localizer={localizer}
-          events={selectedBarberId === 0 ? [] : events}
-          components={{
-            toolbar: CustomCalendarToolbar,
-          }}
-          view={currentView}
-          views={availableViews}
-          selectable
-          popup={isMobile}
-          longPressThreshold={0}
-          step={step}
-          timeslots={timeslots}
-          min={calendarMin}
-          max={calendarMax}
-          drilldownView={null}
-          showMultiDayTimes={false}
-          tooltipAccessor={null}
-          onSelectSlot={handleSelectSlot}
-          onSelectEvent={handleSelectEvent}
-          onRangeChange={onRangeChange}
-          date={currentDate}
-          onNavigate={onNavigate}
-          eventPropGetter={eventPropGetter}
-          dayPropGetter={dayPropGetter}
-          slotPropGetter={slotPropGetter}
-          messages={{ month: 'Month', week: 'Semana', day: 'Día', previous: 'Atrás', next: 'Siguiente', today: 'Hoy', date: 'Fecha', time: 'Hora', event: 'Turno', }}
-          formats={formats}
-        />
+        <SlotClickContext.Provider value={handleSelectSlot}>
+          <Calendar
+            localizer={localizer}
+            events={selectedBarberId === 0 ? [] : events}
+            components={calendarComponents}
+            view={currentView}
+            views={availableViews}
+            popup={isMobile}
+            step={step}
+            timeslots={timeslots}
+            min={calendarMin}
+            max={calendarMax}
+            drilldownView={null}
+            showMultiDayTimes={false}
+            tooltipAccessor={null}
+            onSelectEvent={handleSelectEvent}
+            onRangeChange={onRangeChange}
+            date={currentDate}
+            onNavigate={onNavigate}
+            eventPropGetter={eventPropGetter}
+            dayPropGetter={dayPropGetter}
+            slotPropGetter={slotPropGetter}
+            messages={{ month: 'Month', week: 'Semana', day: 'Día', previous: 'Atrás', next: 'Siguiente', today: 'Hoy', date: 'Fecha', time: 'Hora', event: 'Turno', }}
+            formats={formats}
+          />
+        </SlotClickContext.Provider>
       </div>
     </div>
   );
