@@ -23,7 +23,11 @@ export function readRecoveryLink(href: string): { tokenHash: string | null; fail
   return { tokenHash, failed };
 }
 
-/** Guarda el token del enlace y lo saca de la barra de direcciones. Se puede llamar más de una vez. */
+/**
+ * Guarda el token del enlace y lo saca de la barra de direcciones. Se puede llamar más de una vez.
+ * La barra queda marcada como enlace inválido: al recargar se pierde el token en memoria
+ * y la pantalla tiene que pedir un enlace nuevo, sin usar otra sesión abierta.
+ */
 export function captureRecoveryToken(): string | null {
   if (typeof window === "undefined") return null;
 
@@ -34,8 +38,7 @@ export function captureRecoveryToken(): string | null {
 
   const { tokenHash } = readRecoveryLink(href);
   if (tokenHash) pendingToken = tokenHash;
-  const cleanUrl = tokenHash ? pathname : `${pathname}#error=invalid_link`;
-  window.history.replaceState(window.history.state, "", cleanUrl);
+  window.history.replaceState(window.history.state, "", `${pathname}#error=invalid_link`);
 
   return pendingToken;
 }
