@@ -4,6 +4,7 @@ import "@/styles/globals.css";
 import ClientProviders from "@/components/providers/ClientProviders";
 import { getCalendarConfig } from "@/lib/repository/calendar";
 import { PRODUCT_NAME } from "@/lib/brand";
+import { buildAppIcons } from "@/lib/branding/appIcon";
 
 export const revalidate = 60;
 
@@ -22,13 +23,11 @@ const montserrat = Montserrat({
 export async function generateMetadata(): Promise<Metadata> {
   const { businessSettings } = await getCalendarConfig();
   const name = businessSettings?.business_name?.trim() || PRODUCT_NAME;
+  const { icon, apple } = buildAppIcons(businessSettings?.business_logo);
   return {
     title: name,
     description: "Sistema de gestión y reserva de turnos",
-    icons: {
-      icon: "/icon-192x192.png",
-      apple: "/icon-192x192.png",
-    },
+    icons: { icon, apple },
   };
 }
 
