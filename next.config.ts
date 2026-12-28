@@ -4,6 +4,7 @@ import bundleAnalyzer from "@next/bundle-analyzer";
 import { withSentryConfig } from "@sentry/nextjs/config";
 import packageJson from "./package.json";
 import { buildCspReportOnly } from "./lib/security/csp";
+import { LEGACY_REDIRECTS } from "./lib/navigation/legacyRedirects";
 
 const withBundleAnalyzer = bundleAnalyzer({
   enabled: process.env.ANALYZE === "true",
@@ -42,6 +43,9 @@ const nextConfig: NextConfig = {
   },
   experimental: {
     optimizePackageImports: ["lucide-react", "react-icons", "date-fns"],
+  },
+  async redirects() {
+    return LEGACY_REDIRECTS;
   },
   async headers() {
     return [
