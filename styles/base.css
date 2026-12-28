@@ -17,10 +17,13 @@ label, textarea {
   color: var(--background);
 }
 
-a {
-  color: var(--secondary);
-  text-decoration: none;
-}
-a:hover {
-  font-weight: bold;
+/* En @layer base para que las utilidades de Tailwind puedan pisar estos estilos */
+@layer base {
+  a {
+    color: var(--secondary);
+    text-decoration: none;
+  }
+  a:hover {
+    font-weight: bold;
+  }
 }
