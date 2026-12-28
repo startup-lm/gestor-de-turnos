@@ -41,6 +41,25 @@ export function toPublicBusinessSettings<T extends Partial<BusinessSettings>>(se
   return { ...effective, google_reviews: googleReviews };
 }
 
+/**
+ * La portada solo puede ser una imagen pública del Supabase propio:
+ * `next/image` rompe la página de inicio con un host no permitido.
+ */
+function isAllowedHeroPhotoUrl(value: unknown): boolean {
+  if (typeof value !== "string") return false;
+  try {
+    const url = new URL(value);
+    const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
+    return (
+      url.protocol === "https:" &&
+      url.pathname.startsWith("/storage/v1/object/public/") &&
+      (!supabaseUrl || url.host === new URL(supabaseUrl).host)
+    );
+  } catch {
+    return false;
+  }
+}
+
 /** Deja en el payload de actualización solo los campos editables por el admin del local. */
 export function toEditableSettingsPayload(payload: Record<string, unknown>): Record<string, unknown> {
   const clean: Record<string, unknown> = { ...payload };
@@ -62,6 +81,10 @@ export function toEditableSettingsPayload(payload: Record<string, unknown>): Rec
       : [];
 
     clean.google_reviews = sanitized;
+  }
+  if ("hero_photo" in clean) {
+    if (clean.hero_photo === null || clean.hero_photo === "") clean.hero_photo = null;
+    else if (!isAllowedHeroPhotoUrl(clean.hero_photo)) delete clean.hero_photo;
   }
   return clean;
 }

@@ -54,7 +54,7 @@ export default function Hero({ reviewsData }: Readonly<HeroProps>) {
     <section className="relative min-h-[440px] sm:min-h-[480px] flex items-center justify-center text-center overflow-hidden rounded-3xl border border-slate-800/60 shadow-2xl">
       {/* Background Image with dark-gold gradient overlay */}
       <Image
-        src={homeBg}
+        src={businessSettings?.hero_photo || homeBg}
         alt="Barbería fondo"
         fill
         className="object-cover object-top sm:object-center filter brightness-[0.25] transition-transform duration-[10000ms] ease-out hover:scale-105"
