@@ -43,7 +43,7 @@ export default function Footer() {
                   href={social.href}
                   target={isMail ? undefined : "_blank"}
                   rel={isMail ? undefined : "noopener noreferrer"}
-                  className="text-[var(--secondary)] hover:text-[var(--primary)] transition-colors"
+                  className="text-[var(--secondary)] hover:text-[var(--accent)] transition-colors"
                   aria-label={isMail ? "Escribinos por correo" : social.name}
                 >
                   {ICON_MAP[social.name] || <FaLink size={20} />}

@@ -6,6 +6,12 @@ y este proyecto se rige bajo [Semantic Versioning (SemVer)](https://semver.org/l
 
 ---
 
+## [1.15.2] - 2026-12-28
+
+### Corregido
+- Los enlaces con forma de botón se leen: ahora respetan el color y el estilo que tienen definidos.
+- Los íconos sociales del pie de página se siguen viendo al pasar el mouse.
+
 ## [1.15.1] - 2026-12-28
 
 ### Corregido
