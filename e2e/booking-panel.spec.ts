@@ -191,6 +191,20 @@ test.describe("reservar desde la computadora", () => {
     await expectInsideScreen(page, heading(page));
     await expectInsideScreen(page, page.locator("#btn-reservar-submit"));
     await expect(view(page)).toHaveCount(0);
+
+    // El horario elegido tiene que verse en el resumen, sin nada encima
+    const time = calendar(page)
+      .locator("xpath=following-sibling::*[1]")
+      .getByText(/\d{2}:\d{2} a \d{2}:\d{2} hs/);
+    await expect
+      .poll(() =>
+        time.evaluate((el) => {
+          const box = el.getBoundingClientRect();
+          // Fuera de la pantalla elementFromPoint devuelve null
+          return document.elementFromPoint(box.x + box.width / 2, box.y + box.height / 2) === el;
+        })
+      )
+      .toBe(true);
   });
 });
 
