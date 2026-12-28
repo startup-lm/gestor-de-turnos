@@ -11,6 +11,7 @@ y este proyecto se rige bajo [Semantic Versioning (SemVer)](https://semver.org/l
 ### Corregido
 - Turnos en celular y tablet: tocar un horario libre abre la reserva a la vista, en pantalla y con "Volver", también con toques cortos.
 - Turnos en computadora: el panel de reserva queda a la vista, con el botón de confirmar siempre visible.
+- Turnos: al confirmar una reserva en el celular, el comprobante queda a la vista.
 - Turnos: un horario desde las 21:00 reserva el mismo día.
 - Resumen del barbero: deja de pedir los datos sin parar.
 - Calendario: el título de la semana nombra bien los meses.

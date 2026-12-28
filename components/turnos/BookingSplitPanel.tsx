@@ -1,6 +1,6 @@
 "use client";
 
-import React from "react";
+import React, { useEffect, useRef } from "react";
 import Image from "next/image";
 import logo from "@/public/images/logo.png";
 import { format } from "date-fns";
@@ -125,10 +125,22 @@ export default function BookingSplitPanel({
     );
   };
 
+  const isConfirmed = appointmentId > 0 && showWhatsapp;
+  const receiptRef = useRef<HTMLDivElement>(null);
+
+  // Al confirmar, el comprobante puede quedar fuera de la pantalla o bajo el navbar
+  useEffect(() => {
+    if (!isConfirmed) return;
+    receiptRef.current?.scrollIntoView({ block: revealOnMount ? "nearest" : "start" });
+  }, [isConfirmed, revealOnMount]);
+
   // VISTA: Si la reserva fue confirmada exitosamente (Ticket)
-  if (appointmentId > 0 && showWhatsapp) {
+  if (isConfirmed) {
     return (
-      <div className="bg-[var(--bg-carousel)] border border-[var(--accent)]/30 rounded-3xl p-6 md:p-7 shadow-2xl flex flex-col justify-between h-full overflow-y-auto">
+      <div
+        ref={receiptRef}
+        className="bg-[var(--bg-carousel)] border border-[var(--accent)]/30 rounded-3xl p-6 md:p-7 shadow-2xl flex flex-col justify-between h-full overflow-y-auto scroll-mt-[calc(var(--navbar-height,105px)+1rem)] scroll-mb-4"
+      >
         <div className="space-y-6 flex-1 flex flex-col justify-around py-2">
           <div className="flex items-center justify-between border-b border-[var(--foreground)]/10 pb-4">
             <div className="flex items-center gap-2 text-emerald-400">
