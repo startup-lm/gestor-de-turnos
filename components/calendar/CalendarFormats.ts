@@ -16,8 +16,10 @@ export const formats: Formats = {
     const { start, end } = range;
     const sd = format(start, 'd', { locale: es });
     const ed = format(end,   'd', { locale: es });
-    const mo = capitalize(format(start, 'MMMM', { locale: es }));
-    return `Semana del ${sd} al ${ed} de ${mo}`;
+    const sm = format(start, 'MMMM', { locale: es });
+    const em = format(end,   'MMMM', { locale: es });
+    const from = sm === em ? sd : `${sd} de ${sm}`;
+    return `Semana del ${from} al ${ed} de ${em}`;
   },
   dayHeaderFormat: (
     date: Date

@@ -45,3 +45,9 @@ export function useIsMobile() {
   // Si aún no se evaluó (SSR/primer render), asumimos mobile para evitar saltos
   return matches ?? true;
 }
+
+/** Tailwind: lg = 1024px ⇒ por debajo el layout de turnos es de una columna */
+export function useIsCompact() {
+  const matches = useMediaQuery("(max-width: 1023.98px)");
+  return matches ?? true;
+}

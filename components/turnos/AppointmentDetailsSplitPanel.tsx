@@ -12,6 +12,7 @@ import { useAppointmentDetailsLogic } from "@/lib/hooks/useAppointmentDetailsLog
 import { updateAppointment } from "@/lib/repository/appointments";
 import { emitArcaInvoice, getArcaStatus } from "@/lib/repository/arca";
 import { useFetchOnce } from "@/lib/hooks/useFetchOnce";
+import { useRevealOnMount } from "@/lib/hooks/useRevealOnMount";
 import { ArcaStatus, ArcaDocType } from "@/lib/types/Arca";
 import { CONSUMIDOR_FINAL } from "@/lib/arca/receiverConditions";
 import { toast } from "@/lib/store/useToastStore";
@@ -29,7 +30,7 @@ interface Props {
   appointment: Appointment;
   barbers: Barber[];
   onAppointmentChanged?: () => void;
-  isMobileModal?: boolean;
+  revealOnMount?: boolean;
 }
 
 export default function AppointmentDetailsSplitPanel({
@@ -37,6 +38,7 @@ export default function AppointmentDetailsSplitPanel({
   appointment,
   barbers,
   onAppointmentChanged,
+  revealOnMount = false,
 }: Readonly<Props>) {
   const { businessHours, businessSettings, isEnabled } = useBusinessContext();
   const ARCA_ENABLED = isEnabled("arca");
@@ -125,6 +127,8 @@ export default function AppointmentDetailsSplitPanel({
     handleDelete,
     handleUpdate,
   } = useAppointmentDetailsLogic(appointment, barbers);
+
+  const detailRef = useRevealOnMount<HTMLDivElement>(revealOnMount && !loadingFetch);
 
   const isPaid = isPaidLocally || !!paidInfo;
   const isDeleteDisabled = !isBlockedRange && (isPaid || !!invoiceId);
@@ -315,7 +319,10 @@ export default function AppointmentDetailsSplitPanel({
   // VISTA 2: DETALLE DEL TURNO (ESTRUCTURA IDÉNTICA A RESERVA)
   // ==========================================
   return (
-    <div className="w-full bg-[var(--bg-carousel)] border border-[var(--foreground)]/10 rounded-3xl p-5 md:p-6 shadow-2xl flex flex-col justify-between h-full text-left overflow-y-auto gap-4">
+    <div
+      ref={detailRef}
+      className="w-full bg-[var(--bg-carousel)] border border-[var(--foreground)]/10 rounded-3xl p-5 md:p-6 shadow-2xl flex flex-col justify-between h-full text-left overflow-y-auto gap-4 scroll-mt-[calc(var(--navbar-height,105px)+1rem)] scroll-mb-4"
+    >
       {/* HIJO 1 (SUPERIOR): Header + Resumen del turno + Tip */}
       <div className="space-y-4">
         <AppointmentHeader

@@ -1,6 +1,6 @@
 "use client";
 
-import React from "react";
+import React, { useEffect, useRef } from "react";
 import Image from "next/image";
 import logo from "@/public/images/logo.png";
 import { format } from "date-fns";
@@ -11,6 +11,7 @@ import { Service } from "@/lib/types/Services";
 import { Barber } from "@/lib/types/Barbers";
 import { CalendarEvent } from "@/lib/types/CalendarEvent";
 import { useReservarLogic } from "@/lib/hooks/useReservarLogic";
+import { useRevealOnMount } from "@/lib/hooks/useRevealOnMount";
 import { useBusinessContext } from "@/lib/context/BusinessContext";
 import { sendConfirmAppointment } from "@/utils/whatsapp";
 import ClientAutocompleteFields from "./ClientAutocompleteFields";
@@ -30,6 +31,7 @@ interface Props {
   onSelectAnotherBarber?: () => void;
   onResetFlow?: () => void;
   onServiceChange?: (service: Service | null) => void;
+  revealOnMount?: boolean;
 }
 
 export default function BookingSplitPanel({
@@ -44,7 +46,9 @@ export default function BookingSplitPanel({
   onSelectAnotherService,
   onSelectAnotherBarber,
   onResetFlow,
+  revealOnMount = false,
 }: Readonly<Props>) {
+  const panelRef = useRevealOnMount<HTMLDivElement>(revealOnMount, selectedDate.getTime());
   const {
     isGuest,
     services,
@@ -121,10 +125,22 @@ export default function BookingSplitPanel({
     );
   };
 
+  const isConfirmed = appointmentId > 0 && showWhatsapp;
+  const receiptRef = useRef<HTMLDivElement>(null);
+
+  // Al confirmar, el comprobante puede quedar fuera de la pantalla o bajo el navbar
+  useEffect(() => {
+    if (!isConfirmed) return;
+    receiptRef.current?.scrollIntoView({ block: revealOnMount ? "nearest" : "start" });
+  }, [isConfirmed, revealOnMount]);
+
   // VISTA: Si la reserva fue confirmada exitosamente (Ticket)
-  if (appointmentId > 0 && showWhatsapp) {
+  if (isConfirmed) {
     return (
-      <div className="bg-[var(--bg-carousel)] border border-[var(--accent)]/30 rounded-3xl p-6 md:p-7 shadow-2xl flex flex-col justify-between h-full overflow-y-auto">
+      <div
+        ref={receiptRef}
+        className="bg-[var(--bg-carousel)] border border-[var(--accent)]/30 rounded-3xl p-6 md:p-7 shadow-2xl flex flex-col justify-between h-full overflow-y-auto scroll-mt-[calc(var(--navbar-height,105px)+1rem)] scroll-mb-4"
+      >
         <div className="space-y-6 flex-1 flex flex-col justify-around py-2">
           <div className="flex items-center justify-between border-b border-[var(--foreground)]/10 pb-4">
             <div className="flex items-center gap-2 text-emerald-400">
@@ -209,8 +225,11 @@ export default function BookingSplitPanel({
   }
 
   return (
-    <div className="bg-[var(--bg-carousel)] border border-[var(--foreground)]/10 rounded-3xl p-5 md:p-6 shadow-2xl flex flex-col justify-between h-full overflow-y-auto gap-4">
-      <div className="space-y-4">
+    <div
+      ref={panelRef}
+      className="bg-[var(--bg-carousel)] border border-[var(--foreground)]/10 rounded-3xl p-5 md:p-6 shadow-2xl flex flex-col justify-between h-full overflow-y-auto gap-4 scroll-mt-[calc(var(--navbar-height,105px)+1rem)] scroll-mb-4"
+    >
+      <div className="space-y-4 lg:min-h-32 lg:overflow-y-auto">
         {/* Header con botón cerrar */}
         <div className="flex items-center justify-between pb-3 border-b border-[var(--foreground)]/10">
           <div>
@@ -233,8 +252,28 @@ export default function BookingSplitPanel({
 
         {/* Resumen del Turno con mayor presencia */}
         <div className="bg-[var(--background)]/60 border border-[var(--foreground)]/10 rounded-2xl p-5 space-y-4 shadow-inner">
-          {/* Servicio */}
+          {/* Horario y Fecha */}
           <div className="flex items-center justify-between gap-3">
+            <div className="flex items-center gap-3.5 min-w-0">
+              <div className="w-14 h-14 rounded-2xl bg-[var(--accent)]/10 border border-[var(--accent)]/20 flex items-center justify-center text-[var(--accent)] shrink-0 shadow-md">
+                <Calendar className="w-6 h-6" />
+              </div>
+              <div className="min-w-0">
+                <span className="block text-[11px] font-bold text-[var(--foreground)]/50 tracking-wider">
+                  Fecha y Horario
+                </span>
+                <span className="font-extrabold text-base md:text-lg text-[var(--foreground)] block leading-tight">
+                  {formattedDate}
+                </span>
+                <span className="block text-sm md:text-base font-black text-[var(--accent)] mt-0.5">
+                  {startTimeStr} {currentService ? `a ${endTimeStr} hs (${duration} min)` : "hs (duración a definir)"}
+                </span>
+              </div>
+            </div>
+          </div>
+
+          {/* Servicio */}
+          <div className="flex items-center justify-between gap-3 pt-4 border-t border-[var(--foreground)]/10">
             <div className="flex items-center gap-3.5 min-w-0">
               {currentService ? (
                 <div className="relative w-14 h-14 rounded-2xl overflow-hidden shrink-0 border border-[var(--accent)]/30 bg-[var(--background)] shadow-md">
@@ -332,29 +371,9 @@ export default function BookingSplitPanel({
               </button>
             )}
           </div>
-
-          {/* Horario y Fecha */}
-          <div className="flex items-center justify-between gap-3 pt-4 border-t border-[var(--foreground)]/10">
-            <div className="flex items-center gap-3.5 min-w-0">
-              <div className="w-14 h-14 rounded-2xl bg-[var(--accent)]/10 border border-[var(--accent)]/20 flex items-center justify-center text-[var(--accent)] shrink-0 shadow-md">
-                <Calendar className="w-6 h-6" />
-              </div>
-              <div className="min-w-0">
-                <span className="block text-[11px] font-bold text-[var(--foreground)]/50 tracking-wider">
-                  Fecha y Horario
-                </span>
-                <span className="font-extrabold text-base md:text-lg text-[var(--foreground)] block leading-tight">
-                  {formattedDate}
-                </span>
-                <span className="block text-sm md:text-base font-black text-[var(--accent)] mt-0.5">
-                  {startTimeStr} {currentService ? `a ${endTimeStr} hs (${duration} min)` : "hs (duración a definir)"}
-                </span>
-              </div>
-            </div>
-          </div>
         </div>
 
-        <p className="text-[11px] text-[var(--foreground)]/50 italic text-center py-0.5">
+        <p className="hidden lg:block text-[11px] text-[var(--foreground)]/50 italic text-center py-0.5">
           💡 Podés tocar cualquier otro casillero en el calendario para cambiar de horario.
         </p>
 
@@ -371,7 +390,7 @@ export default function BookingSplitPanel({
       <form
         id="form-reservar-split"
         onSubmit={handleReservar}
-        className="bg-[var(--background)]/60 border border-[var(--foreground)]/10 rounded-2xl p-5 space-y-4 shadow-inner"
+        className="bg-[var(--background)]/60 border border-[var(--foreground)]/10 rounded-2xl p-5 space-y-4 shadow-inner lg:shrink-0"
       >
         <div className="flex items-center justify-between pb-2.5 border-b border-[var(--foreground)]/10">
           <div>
