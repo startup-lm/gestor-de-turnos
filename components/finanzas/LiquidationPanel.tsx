@@ -2,12 +2,13 @@
 
 import React, { useState, useEffect, useMemo, useRef } from "react";
 import { Barber } from "@/lib/types/Barbers";
-import { CommissionPayout } from "@/lib/types/cash";
+import { CommissionPayout, PayoutSplit } from "@/lib/types/cash";
 import { createCommissionPayout, getPayoutPreview, PayoutPreview } from "@/lib/repository/cash";
 import { useBusinessContext } from "@/lib/context/BusinessContext";
 import { DEFAULT_PAYMENT_METHODS } from "@/lib/flags";
 import { computePayout } from "@/lib/finance/payout";
 import { buildPayoutWhatsAppText } from "@/lib/finance/payoutText";
+import { sumSplits } from "@/lib/finance/payoutSplits";
 import { formatLocalDate, toArgentinaTime, todayInArgentina } from "@/lib/dates/argentina";
 import { DatePreset, getPresetRange } from "@/lib/dates/presets";
 import DatePresetSelector from "@/components/admin/DatePresetSelector";
@@ -126,14 +127,55 @@ export default function LiquidationPanel({
   // Formulario de pago
   const [paymentMethod, setPaymentMethod] = useState(paymentMethods[0]);
   const [referenceCode, setReferenceCode] = useState("");
+  const [splitRequested, setSplitRequested] = useState(false);
+  const [splitAmounts, setSplitAmounts] = useState<Record<string, string>>({});
+  const [splitReferences, setSplitReferences] = useState<Record<string, string>>({});
   const [notes, setNotes] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [completedPayout, setCompletedPayout] = useState<CommissionPayout | null>(null);
   const [copiedReceipt, setCopiedReceipt] = useState(false);
 
   const lateCount = (preview?.cuts.lateCount ?? 0) + (preview?.sales.lateCount ?? 0);
-  const canConfirm = !!preview && !startsInTheFuture && !loadingPreview && !isSubmitting && !!paymentMethod;
+  // Pago dividido: los importes se cargan en pesos enteros y tienen que sumar el total
+  const payableTotal = Math.round(result.totalToPay);
+  const canSplit = paymentMethods.length >= 2 && payableTotal >= 2;
+  const isSplit = splitRequested && canSplit;
+  const splitAmount = (method: string) => Number(splitAmounts[method] ?? 0);
+  const assignedTotal = sumSplits(paymentMethods.map((method) => ({ amount: splitAmount(method) })));
+  const missing = payableTotal - assignedTotal;
+
+  const canConfirm =
+    !!preview &&
+    !startsInTheFuture &&
+    !loadingPreview &&
+    !isSubmitting &&
+    (isSplit ? missing === 0 : !!paymentMethod);
   const barberName = preview?.barber.name ?? barbers.find((b) => b.id === selectedBarberId)?.name ?? "";
+
+  const toggleSplit = () => {
+    if (isSplit) {
+      setSplitAmounts({});
+      setSplitReferences({});
+    }
+    setSplitRequested(!isSplit);
+  };
+
+  const buildPaymentData = () => {
+    if (!isSplit) {
+      return { payment_method: paymentMethod, reference_code: referenceCode.trim() || undefined };
+    }
+    const parts: PayoutSplit[] = paymentMethods
+      .filter((method) => splitAmount(method) > 0)
+      .map((method) => {
+        const reference = method !== "Efectivo" ? splitReferences[method]?.trim() : "";
+        return { method, amount: splitAmount(method), ...(reference ? { reference_code: reference } : {}) };
+      });
+    // Un solo medio con todo el total es un pago simple
+    if (parts.length === 1) {
+      return { payment_method: parts[0].method, reference_code: parts[0].reference_code ?? undefined };
+    }
+    return { payment_splits: parts };
+  };
 
   const handleConfirmPayout = async () => {
     if (!canConfirm) return;
@@ -144,8 +186,7 @@ export default function LiquidationPanel({
         period_start: periodStart,
         period_end: periodEnd,
         advance_ids: selectedAdvanceIds,
-        payment_method: paymentMethod,
-        reference_code: referenceCode.trim() || undefined,
+        ...buildPaymentData(),
         receipt_notes: notes.trim() || undefined,
       });
 
@@ -227,10 +268,28 @@ export default function LiquidationPanel({
                 {formatDay(completedPayout.period_start)} al {formatDay(completedPayout.period_end)}
               </span>
             </div>
-            <div className="flex justify-between items-center gap-3 text-slate-300">
-              <span>Medio de pago:</span>
-              <span className="font-semibold text-white">{completedPayout.payment_method}</span>
-            </div>
+            {completedPayout.payment_splits?.length ? (
+              <div className="flex justify-between items-start gap-3 text-slate-300">
+                <span>Medios de pago:</span>
+                <ul className="min-w-0 space-y-1 text-right">
+                  {completedPayout.payment_splits.map((split) => (
+                    <li key={split.method} className="break-words">
+                      <span className="block font-semibold text-white">
+                        {split.method}: {ars(split.amount)}
+                      </span>
+                      {split.reference_code && (
+                        <span className="block font-mono text-amber-300 break-all">Ref. {split.reference_code}</span>
+                      )}
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            ) : (
+              <div className="flex justify-between items-center gap-3 text-slate-300">
+                <span>Medio de pago:</span>
+                <span className="font-semibold text-white">{completedPayout.payment_method}</span>
+              </div>
+            )}
             {completedPayout.reference_code && (
               <div className="flex justify-between items-center gap-3 text-slate-300">
                 <span>Referencia:</span>
@@ -474,27 +533,93 @@ export default function LiquidationPanel({
               {/* Datos del pago */}
               <div className="dashboard-card p-5 border border-white/10 bg-slate-900/60 space-y-4">
                 <div className="space-y-1.5">
-                  <span className="block text-xs font-semibold text-slate-300">Medio de pago</span>
-                  <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
-                    {paymentMethods.map((method) => (
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <span className="block text-xs font-semibold text-slate-300">Medio de pago</span>
+                    {canSplit && (
                       <button
-                        key={method}
                         type="button"
-                        onClick={() => setPaymentMethod(method)}
-                        className={`min-h-[44px] p-3 rounded-xl border flex items-center justify-center gap-2 text-xs font-bold transition-all cursor-pointer ${
-                          paymentMethod === method
-                            ? "!bg-emerald-500/15 !border-emerald-500/40 !text-emerald-300"
-                            : "!bg-slate-950 !border-white/5 !text-slate-400 hover:!text-white"
-                        }`}
+                        onClick={toggleSplit}
+                        className="min-h-[44px] px-3 py-2 rounded-xl border text-xs font-semibold transition-all cursor-pointer !bg-slate-950 !border-white/10 !text-slate-300 hover:!text-white"
                       >
-                        {method === "Efectivo" ? <Banknote className="w-4 h-4" /> : <Wallet className="w-4 h-4" />}
-                        <span className="truncate">{method}</span>
+                        {isSplit ? "Usar un solo medio" : "Dividir el pago"}
                       </button>
-                    ))}
+                    )}
                   </div>
+                  {isSplit ? (
+                    <div className="space-y-3">
+                      {paymentMethods.map((method, index) => (
+                        <div key={method} className="grid grid-cols-1 sm:grid-cols-2 gap-3 min-w-0">
+                          <div className="min-w-0 space-y-1.5">
+                            <label
+                              htmlFor={`payout-split-amount-${index}`}
+                              className="block text-xs text-slate-400 break-words"
+                            >
+                              Importe en {method}
+                            </label>
+                            <input
+                              id={`payout-split-amount-${index}`}
+                              type="text"
+                              inputMode="numeric"
+                              value={splitAmounts[method] ?? ""}
+                              onChange={(e) => {
+                                const digits = e.target.value.replace(/\D/g, "");
+                                setSplitAmounts((prev) => ({ ...prev, [method]: digits }));
+                              }}
+                              placeholder="0"
+                              className="w-full min-w-0 min-h-[44px] p-2.5 rounded-xl border border-white/10 bg-slate-950 text-sm text-white focus:border-[var(--accent)] outline-none"
+                            />
+                          </div>
+                          {method !== "Efectivo" && splitAmount(method) > 0 && (
+                            <div className="min-w-0 space-y-1.5">
+                              <label
+                                htmlFor={`payout-split-ref-${index}`}
+                                className="block text-xs text-slate-400 break-words"
+                              >
+                                Nº de operación en {method} (opcional)
+                              </label>
+                              <input
+                                id={`payout-split-ref-${index}`}
+                                type="text"
+                                maxLength={100}
+                                value={splitReferences[method] ?? ""}
+                                onChange={(e) =>
+                                  setSplitReferences((prev) => ({ ...prev, [method]: e.target.value }))
+                                }
+                                placeholder="Ej: Op #81923"
+                                className="w-full min-w-0 min-h-[44px] p-2.5 rounded-xl border border-white/10 bg-slate-950 text-xs text-white focus:border-[var(--accent)] outline-none"
+                              />
+                            </div>
+                          )}
+                        </div>
+                      ))}
+                      <p role="status" className={`text-xs ${missing === 0 ? "text-emerald-300" : "text-amber-300"}`}>
+                        Asignado {ars(assignedTotal)} de {ars(payableTotal)}
+                        {missing > 0 && ` · faltan ${ars(missing)}`}
+                        {missing < 0 && ` · sobran ${ars(-missing)}`}
+                      </p>
+                    </div>
+                  ) : (
+                    <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
+                      {paymentMethods.map((method) => (
+                        <button
+                          key={method}
+                          type="button"
+                          onClick={() => setPaymentMethod(method)}
+                          className={`min-h-[44px] p-3 rounded-xl border flex items-center justify-center gap-2 text-xs font-bold transition-all cursor-pointer ${
+                            paymentMethod === method
+                              ? "!bg-emerald-500/15 !border-emerald-500/40 !text-emerald-300"
+                              : "!bg-slate-950 !border-white/5 !text-slate-400 hover:!text-white"
+                          }`}
+                        >
+                          {method === "Efectivo" ? <Banknote className="w-4 h-4" /> : <Wallet className="w-4 h-4" />}
+                          <span className="truncate">{method}</span>
+                        </button>
+                      ))}
+                    </div>
+                  )}
                 </div>
 
-                {paymentMethod !== "Efectivo" && (
+                {!isSplit && paymentMethod !== "Efectivo" && (
                   <div className="space-y-1.5">
                     <label htmlFor="payout-ref-input" className="block text-xs font-semibold text-slate-300">
                       Nº de operación o referencia (opcional)

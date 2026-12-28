@@ -2,7 +2,7 @@
 
 import React, { useState, useEffect, useCallback, useMemo } from "react";
 import { Barber } from "@/lib/types/Barbers";
-import { CommissionPayout } from "@/lib/types/cash";
+import { CommissionPayout, PayoutSplit } from "@/lib/types/cash";
 import { getCommissionPayouts, voidCommissionPayout } from "@/lib/repository/cash";
 import { buildPayoutWhatsAppText } from "@/lib/finance/payoutText";
 import { toast } from "@/lib/store/useToastStore";
@@ -28,6 +28,26 @@ function formatDate(dateStr?: string | null): string {
   if (!match) return dateStr;
   const [, y, m, d] = match;
   return `${d}/${m}/${y}`;
+}
+
+/** Una etiqueta por cada medio de una liquidación dividida */
+function SplitLabels({ splits, className }: Readonly<{ splits: PayoutSplit[]; className: string }>) {
+  return (
+    <>
+      {splits.map((s) => (
+        <span key={s.method} className={className}>
+          {s.method === "Efectivo" ? (
+            <Banknote className="w-3 h-3 shrink-0 text-amber-400" />
+          ) : (
+            <Wallet className="w-3 h-3 shrink-0 text-purple-400" />
+          )}
+          <span>
+            {s.method} {formatARS(s.amount)}
+          </span>
+        </span>
+      ))}
+    </>
+  );
 }
 
 export default function PayoutsHistoryTable({ barbers, refreshKey }: Readonly<Props>) {
@@ -202,14 +222,23 @@ export default function PayoutsHistoryTable({ barbers, refreshKey }: Readonly<Pr
                         {formatARS(p.total_paid)}
                       </td>
                       <td className="py-3 px-4 text-slate-300">
-                        <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md bg-white/5 border border-white/10 text-[11px]">
-                          {p.payment_method === "Efectivo" ? (
-                            <Banknote className="w-3 h-3 text-amber-400" />
-                          ) : (
-                            <Wallet className="w-3 h-3 text-purple-400" />
-                          )}
-                          <span>{p.payment_method}</span>
-                        </span>
+                        {p.payment_splits?.length ? (
+                          <div className="flex flex-wrap gap-1">
+                            <SplitLabels
+                              splits={p.payment_splits}
+                              className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md bg-white/5 border border-white/10 text-[11px]"
+                            />
+                          </div>
+                        ) : (
+                          <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md bg-white/5 border border-white/10 text-[11px]">
+                            {p.payment_method === "Efectivo" ? (
+                              <Banknote className="w-3 h-3 text-amber-400" />
+                            ) : (
+                              <Wallet className="w-3 h-3 text-purple-400" />
+                            )}
+                            <span>{p.payment_method}</span>
+                          </span>
+                        )}
                       </td>
                       <td className="py-3 px-4 text-center">
                         {isVoided ? (
@@ -321,17 +350,24 @@ export default function PayoutsHistoryTable({ barbers, refreshKey }: Readonly<Pr
                       <span>Período: </span>
                       <strong className="text-slate-300">{formatDate(p.period_start)} al {formatDate(p.period_end)}</strong>
                     </div>
-                    <div className="flex items-center gap-1.5">
+                    <div className="flex flex-wrap items-center gap-1.5">
                       <span>Fecha de pago: </span>
                       <strong className="text-slate-300">{formatDate(p.payment_date)}</strong> •
-                      <span className="inline-flex items-center gap-1 text-slate-300">
-                        {p.payment_method === "Efectivo" ? (
-                          <Banknote className="w-3 h-3 text-amber-400" />
-                        ) : (
-                          <Wallet className="w-3 h-3 text-purple-400" />
-                        )}
-                        <span>{p.payment_method}</span>
-                      </span>
+                      {p.payment_splits?.length ? (
+                        <SplitLabels
+                          splits={p.payment_splits}
+                          className="inline-flex items-center gap-1 text-slate-300"
+                        />
+                      ) : (
+                        <span className="inline-flex items-center gap-1 text-slate-300">
+                          {p.payment_method === "Efectivo" ? (
+                            <Banknote className="w-3 h-3 text-amber-400" />
+                          ) : (
+                            <Wallet className="w-3 h-3 text-purple-400" />
+                          )}
+                          <span>{p.payment_method}</span>
+                        </span>
+                      )}
                     </div>
                     {p.advances_deducted > 0 && (
                       <div className="text-amber-400">
