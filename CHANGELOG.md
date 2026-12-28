@@ -6,6 +6,11 @@ y este proyecto se rige bajo [Semantic Versioning (SemVer)](https://semver.org/l
 
 ---
 
+## [1.14.2] - 2026-12-28
+
+### Corregido
+- Turnos: editar un turno de las 21:00 o más tarde ya no lo pasa al día siguiente.
+
 ## [1.14.1] - 2026-12-28
 
 ### Corregido

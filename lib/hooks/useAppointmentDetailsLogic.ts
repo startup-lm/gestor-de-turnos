@@ -8,6 +8,7 @@ import { Barber } from "@/lib/types/Barbers";
 import { Service } from "@/lib/types/Services";
 import { toast } from "@/lib/store/useToastStore";
 import { normalizePhone } from "@/utils/phone";
+import { formatLocalDate } from "@/lib/dates/argentina";
 
 export function useAppointmentDetailsLogic(appointment: Appointment, barbers: Barber[]) {
   const { data, loading: loadingFetch } = useFetchOnce<Service[]>("services", getServices);
@@ -18,7 +19,7 @@ export function useAppointmentDetailsLogic(appointment: Appointment, barbers: Ba
 
   // Datos del turno
   const [selectedBarberId, setSelectedBarberId] = useState(appointment.barber_id);
-  const [date, setDate] = useState<Date | null>(new Date(`${appointment.date}T${appointment.start_time}-03:00`));
+  const [date, setDate] = useState<Date | null>(new Date(`${appointment.date}T${appointment.start_time}`));
   const [startTime, setStartTime] = useState(appointment.start_time.slice(0, 5));
   const [endTime, setEndTime] = useState(appointment.end_time.slice(0, 5));
   const [client, setClient] = useState(appointment.client);
@@ -29,7 +30,7 @@ export function useAppointmentDetailsLogic(appointment: Appointment, barbers: Ba
   const isBlockedRange = appointment.phone === "0000000000";
   const hasChanges =
     selectedBarberId !== appointment.barber_id ||
-    date?.toISOString().slice(0, 10) !== appointment.date ||
+    (date ? formatLocalDate(date) : undefined) !== appointment.date ||
     startTime !== appointment.start_time ||
     endTime !== appointment.end_time ||
     client !== appointment.client ||
@@ -58,7 +59,7 @@ export function useAppointmentDetailsLogic(appointment: Appointment, barbers: Ba
     const updates: AppointmentUpdates = {};
     if (selectedBarberId !== appointment.barber_id) updates.barber_id = selectedBarberId;
     if (date) {
-      const isoDate = date.toISOString().slice(0, 10);
+      const isoDate = formatLocalDate(date);
       if (isoDate !== appointment.date) updates.date = isoDate;
     }
     if (startTime !== appointment.start_time) updates.start_time = startTime;
@@ -81,7 +82,7 @@ export function useAppointmentDetailsLogic(appointment: Appointment, barbers: Ba
       const service = services.find((s) => s.id === selectedServiceId);
       if (service) {
         const duration = service.duration;
-        const endDate = new Date(`${date!.toISOString().slice(0, 10)}T${startTime}-03:00`);
+        const endDate = new Date(`${formatLocalDate(date!)}T${startTime}`);
         endDate.setMinutes(endDate.getMinutes() + duration);
         updates.end_time = endDate.toTimeString().slice(0, 5);
       }
