@@ -7,7 +7,7 @@ import { test, expect, type Page, type Locator } from "@playwright/test";
 
 const calendar = (page: Page) => page.getByTestId("turno-calendar");
 const view = (page: Page) => page.getByTestId("turno-view");
-const freeSlots = (page: Page) => calendar(page).locator(".calendar-slot--clickable");
+const freeSlots = (page: Page) => calendar(page).locator(".rbc-day-slot .calendar-slot--clickable");
 const dateTitle = (page: Page) => calendar(page).locator('button[aria-label="Semana anterior"] + span');
 const heading = (page: Page) => page.getByRole("heading", { name: "Confirmá tu turno" });
 const scrollY = (page: Page) => page.evaluate(() => window.scrollY);
