@@ -223,3 +223,66 @@ describe("CustomCalendar en día cerrado", () => {
     expectSlot(onSlotClick, MONDAY, "10:00", "10:30");
   });
 });
+
+// El equipo en otra zona horaria: una adelantada y una atrasada respecto de Argentina
+describe.each(["Europe/Madrid", "America/Los_Angeles"])("CustomCalendar con el equipo en %s", (zone) => {
+  let previousTz: string | undefined;
+
+  beforeEach(() => {
+    previousTz = process.env.TZ;
+    process.env.TZ = zone;
+    // Lunes 14/12/2026 a las 12:00 en Argentina
+    vi.setSystemTime(new Date("2026-12-14T15:00:00Z"));
+  });
+
+  afterEach(() => {
+    if (previousTz === undefined) delete process.env.TZ;
+    else process.env.TZ = previousTz;
+  });
+
+  it.each(views)("en vista de $view el horario de las 21:00 del lunes se reserva como lunes 21:00", ({ isMobile }) => {
+    const { clickSlot, onSlotClick } = setup({ isMobile });
+
+    clickSlot("21:00");
+
+    expectSlot(onSlotClick, MONDAY, "21:00", "21:30");
+  });
+
+  it.each(views)("en vista de $view bloquea al invitado lo que ya pasó en Argentina", ({ isMobile }) => {
+    const { slot, clickSlot, onSlotClick } = setup({ isMobile });
+
+    expect(slot("10:00")).not.toHaveClass("calendar-slot--clickable");
+    clickSlot("10:00");
+    clickSlot("11:30");
+    expect(onSlotClick).not.toHaveBeenCalled();
+  });
+
+  it.each(views)("en vista de $view deja al invitado reservar lo que todavía no pasó en Argentina", ({ isMobile }) => {
+    const { slot, clickSlot, onSlotClick } = setup({ isMobile });
+
+    expect(slot("14:00")).toHaveClass("calendar-slot--clickable");
+    clickSlot("14:00");
+
+    expectSlot(onSlotClick, MONDAY, "14:00", "14:30");
+  });
+
+  it("muestra la semana que corre en Argentina el domingo a la noche", () => {
+    // Domingo 20/12 a las 22:00 en Argentina
+    vi.setSystemTime(new Date("2026-12-21T01:00:00Z"));
+    const { clickSlot, onSlotClick } = setup({ role: "admin" });
+
+    clickSlot("10:00");
+
+    expectSlot(onSlotClick, MONDAY, "10:00", "10:30");
+  });
+
+  it("marca como hoy el día que corre en Argentina", () => {
+    // Lunes 14/12 a las 21:30 en Argentina
+    vi.setSystemTime(new Date("2026-12-15T00:30:00Z"));
+    const { columns } = setup();
+
+    expect(columns.map((column) => column.classList.contains("rbc-today"))).toEqual([
+      true, false, false, false, false, false, false,
+    ]);
+  });
+});

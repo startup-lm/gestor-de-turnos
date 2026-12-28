@@ -1,5 +1,5 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
-import { describe, it, expect, vi, beforeEach } from "vitest";
+import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { GET, POST, PATCH, DELETE } from "@/app/api/appointments/route";
 
 const ADMIN = { user: {}, barber: { id: 1, role: "admin" } } as any;
@@ -838,5 +838,78 @@ describe("API /api/appointments - filtros y datos fiscales", () => {
     expect(json[0].phone).toBeUndefined();
     expect(json[0].arca_invoice_id).toBeUndefined();
     expect(json[0].arca_invoices).toBeUndefined();
+  });
+
+  describe("POST - fecha de la última visita del cliente", () => {
+    afterEach(() => {
+      vi.useRealTimers();
+    });
+
+    /** Mockea clients y appointments y captura lo que se guarda del cliente. */
+    function mockBooking(existingClient: { id: number } | null) {
+      const insertClient = vi.fn().mockReturnValue({
+        select: vi.fn().mockReturnValue({ single: vi.fn().mockResolvedValue({ data: { id: 9 }, error: null }) }),
+      });
+      const updateClient = vi.fn().mockReturnValue({ eq: vi.fn().mockResolvedValue({ error: null }) });
+      vi.mocked(supabaseAdmin.from).mockImplementation((table: string) => {
+        if (table === "clients") {
+          return {
+            select: vi.fn().mockReturnThis(),
+            or: vi.fn().mockReturnThis(),
+            maybeSingle: vi.fn().mockResolvedValue({ data: existingClient, error: null }),
+            insert: insertClient,
+            update: updateClient,
+          } as any;
+        }
+        return {
+          select: vi.fn().mockReturnThis(),
+          eq: vi.fn().mockReturnThis(),
+          is: vi.fn().mockReturnThis(),
+          lt: vi.fn().mockReturnThis(),
+          gt: vi.fn().mockReturnThis(),
+          limit: vi.fn().mockResolvedValue({ data: [], error: null }),
+          insert: vi.fn().mockReturnValue({ select: vi.fn().mockResolvedValue({ data: [{ id: 1 }], error: null }) }),
+        } as any;
+      });
+      return { insertClient, updateClient };
+    }
+
+    const book = () =>
+      POST(
+        new Request("http://localhost:3000/api/appointments", {
+          method: "POST",
+          body: JSON.stringify({
+            client: "Carla",
+            phone: "+5491155555555",
+            barber_id: 1,
+            service_id: 1,
+            date: "2026-12-30",
+            start_time: "10:00",
+            end_time: "10:30",
+          }),
+        })
+      );
+
+    describe.each([
+      ["20:30", "2026-12-28T23:30:00Z"],
+      ["21:30", "2026-12-29T00:30:00Z"],
+    ])("a las %s del 28/12 en Argentina", (_, instant) => {
+      beforeEach(() => {
+        vi.setSystemTime(new Date(instant));
+        vi.mocked(auth.requireBarberOrAdmin).mockResolvedValueOnce(ADMIN);
+      });
+
+      it("un cliente nuevo queda con el 28", async () => {
+        const { insertClient } = mockBooking(null);
+        expect((await book()).status).toBe(200);
+        expect(insertClient).toHaveBeenCalledWith(expect.objectContaining({ last_visit_date: "2026-12-28" }));
+      });
+
+      it("un cliente existente queda con el 28", async () => {
+        const { updateClient } = mockBooking({ id: 5 });
+        expect((await book()).status).toBe(200);
+        expect(updateClient).toHaveBeenCalledWith(expect.objectContaining({ last_visit_date: "2026-12-28" }));
+      });
+    });
   });
 });
