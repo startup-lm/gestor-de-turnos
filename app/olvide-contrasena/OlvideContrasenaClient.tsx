@@ -61,7 +61,7 @@ export default function OlvideContrasenaClient() {
             />
           </div>
           <h1 className="text-2xl font-bold text-[var(--foreground)] tracking-tight text-center">
-            Recuperar Contraseña
+            Recuperar contraseña
           </h1>
           <p className="text-xs text-[var(--foreground)]/60 text-center mt-2">
             Ingresá tu email registrado para recibir las instrucciones de restablecimiento.

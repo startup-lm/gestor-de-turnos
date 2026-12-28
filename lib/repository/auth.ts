@@ -28,6 +28,46 @@ export const updatePassword = async (newPassword: string) => {
   return true;
 };
 
+/** Canjea el token del correo. "invalid": el enlace no sirve; "error": se puede reintentar. */
+export const verifyRecoveryToken = async (
+  tokenHash: string
+): Promise<{ status: "ok"; userId: string } | { status: "invalid" | "error" }> => {
+  try {
+    const { data, error } = await supabaseClient.auth.verifyOtp({ type: "recovery", token_hash: tokenHash });
+    if (error) {
+      const status = error.status ?? 0;
+      const rejected = status >= 400 && status < 500 && status !== 429;
+      return { status: rejected ? "invalid" : "error" };
+    }
+    return data.user ? { status: "ok", userId: data.user.id } : { status: "error" };
+  } catch {
+    return { status: "error" };
+  }
+};
+
+export const changeRecoveredPassword = async (
+  newPassword: string
+): Promise<"ok" | "same-password" | "weak-password" | "error"> => {
+  try {
+    const { error } = await supabaseClient.auth.updateUser({ password: newPassword });
+    if (!error) return "ok";
+    if (error.code === "same_password") return "same-password";
+    if (error.code === "weak_password") return "weak-password";
+    return "error";
+  } catch {
+    return "error";
+  }
+};
+
+/** Cierra todas las sesiones de la cuenta. No lanza: la contraseña ya quedó cambiada. */
+export const endRecoverySession = async (): Promise<void> => {
+  try {
+    await supabaseClient.auth.signOut();
+  } catch {
+    // Sin conexión no hay nada más para hacer.
+  }
+};
+
 export async function deleteAuthUser(email: string): Promise<boolean> {
   const res = await fetch(`${BASE}/api/auth`, {
     method: "DELETE",
