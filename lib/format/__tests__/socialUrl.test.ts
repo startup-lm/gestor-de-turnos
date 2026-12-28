@@ -42,3 +42,38 @@ describe("buildSocialUrl", () => {
     expect(buildSocialUrl("instagram", "www.instagram.com/x")).toBe("https://www.instagram.com/x");
   });
 });
+
+describe("buildSocialUrl con correo", () => {
+  it("arma un mailto con un correo válido", () => {
+    expect(buildSocialUrl("email", "hola@tubarberia.com")).toBe("mailto:hola@tubarberia.com");
+  });
+
+  it("no distingue mayúsculas en el nombre", () => {
+    expect(buildSocialUrl("Email", "a@b.com")).toBe("mailto:a@b.com");
+  });
+
+  it.each(["mailto:a@b.com", "MAILTO:a@b.com"])("no repite el prefijo de %s", (value) => {
+    expect(buildSocialUrl("email", value)).toBe("mailto:a@b.com");
+  });
+
+  it("recorta los espacios", () => {
+    expect(buildSocialUrl("email", "  a@b.com  ")).toBe("mailto:a@b.com");
+  });
+
+  it.each([
+    "",
+    "   ",
+    "hola",
+    "a@b",
+    "a b@c.com",
+    "https://ejemplo.com",
+    "https://a@b.com",
+    "www.ejemplo.com",
+    "a@b.com?bcc=c@d.com",
+    "a@b.com&cc=c@d.com",
+    "a@b.com#x",
+    '<a@b.com>',
+  ])("devuelve null para %j", (value) => {
+    expect(buildSocialUrl("email", value)).toBeNull();
+  });
+});

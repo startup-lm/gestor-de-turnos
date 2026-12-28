@@ -1,8 +1,16 @@
 import { defineConfig } from "vitest/config";
 
 export default defineConfig({
+  // tsconfig usa jsx "preserve" (lo pide Next); las pruebas .tsx necesitan transformarlo
+  oxc: {
+    jsx: { runtime: "automatic" },
+  },
   resolve: {
     tsconfigPaths: true,
+  },
+  // Sin PostCSS: los componentes que importan CSS no necesitan Tailwind en las pruebas
+  css: {
+    postcss: {},
   },
   test: {
     environment: "happy-dom",

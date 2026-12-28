@@ -1,4 +1,4 @@
-import { describe, it, expect } from "vitest";
+import { describe, it, expect, vi, afterEach } from "vitest";
 import { applyPlanToSettings, toEditableSettingsPayload, toPublicBusinessSettings } from "@/lib/settings/sanitize";
 
 describe("toPublicBusinessSettings", () => {
@@ -112,5 +112,49 @@ describe("toEditableSettingsPayload", () => {
     const reviewsConfig = result.google_reviews as { hidden_review_ids: string[] };
     expect(reviewsConfig.hidden_review_ids).toHaveLength(50);
     expect(reviewsConfig.hidden_review_ids).toEqual(sixtyIds.slice(0, 50));
+  });
+});
+
+describe("toEditableSettingsPayload con hero_photo", () => {
+  const VALID = "https://abc.supabase.co/storage/v1/object/public/local_photos/portada.jpg";
+
+  // Importa de nuevo para que la variable de entorno valga aunque se lea al cargar el módulo
+  async function sanitize(payload: Record<string, unknown>, supabaseUrl = "https://abc.supabase.co") {
+    vi.stubEnv("NEXT_PUBLIC_SUPABASE_URL", supabaseUrl);
+    vi.resetModules();
+    const mod = await import("@/lib/settings/sanitize");
+    return mod.toEditableSettingsPayload(payload);
+  }
+
+  afterEach(() => vi.unstubAllEnvs());
+
+  it("no agrega la clave si no venía", async () => {
+    expect(await sanitize({ slogan: "x" })).toEqual({ slogan: "x" });
+  });
+
+  it.each([null, ""])("%j queda en null", async (value) => {
+    expect(await sanitize({ hero_photo: value })).toEqual({ hero_photo: null });
+  });
+
+  it("conserva una URL pública del Supabase propio", async () => {
+    expect(await sanitize({ hero_photo: VALID })).toEqual({ hero_photo: VALID });
+  });
+
+  it.each([
+    "https://otro.supabase.co/storage/v1/object/public/local_photos/a.jpg",
+    "http://abc.supabase.co/storage/v1/object/public/local_photos/a.jpg",
+    "https://abc.supabase.co/otra/ruta/a.jpg",
+    "https://ejemplo.com/a.jpg",
+    "/images/home.jpg",
+    "javascript:alert(1)",
+    "hola",
+    123,
+  ])("quita la clave para %j", async (value) => {
+    expect(await sanitize({ slogan: "x", hero_photo: value })).toEqual({ slogan: "x" });
+  });
+
+  it("sin la variable de entorno acepta cualquier host https con la ruta pública", async () => {
+    const url = "https://otro.supabase.co/storage/v1/object/public/local_photos/a.jpg";
+    expect(await sanitize({ hero_photo: url }, "")).toEqual({ hero_photo: url });
   });
 });
