@@ -39,6 +39,7 @@ import {
   ArrowUpRight,
   CheckCircle2,
 } from "lucide-react";
+import { toArgentinaTime } from "@/lib/dates/argentina";
 
 interface Props {
   initialSale: SaleWithRelations;
@@ -583,7 +584,7 @@ export default function VentaDetailClient({ initialSale }: Readonly<Props>) {
                     <div className="pt-2 border-t border-white/10 flex items-center justify-between">
                       <span className="text-[11px] text-slate-400">
                         {invoice?.created_at
-                          ? new Date(invoice.created_at).toLocaleDateString("es-AR")
+                          ? toArgentinaTime(invoice.created_at).toLocaleDateString("es-AR")
                           : "Comprobante registrado"}
                       </span>
                       <Link

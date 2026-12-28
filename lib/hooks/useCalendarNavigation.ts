@@ -1,7 +1,8 @@
 import { useState } from 'react';
 import { startOfWeek, endOfWeek } from 'date-fns';
+import { nowInArgentina } from "@/lib/dates/argentina";
 
-export function useCalendarNavigation(initialDate: Date = new Date()) {
+export function useCalendarNavigation(initialDate: Date = nowInArgentina()) {
   const [currentDate, setCurrentDate] = useState<Date>(initialDate);
   const [currentRange, setCurrentRange] = useState<{ start: Date; end: Date }>(() => ({
     start: startOfWeek(initialDate, { weekStartsOn: 1 }),

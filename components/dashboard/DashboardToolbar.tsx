@@ -4,6 +4,7 @@ import React, { useState, useMemo } from "react";
 import { Barber } from "@/lib/types/Barbers";
 import DateRangeCalendar from "./DateRangeCalendar";
 import { Calendar, User, ChevronDown, ChevronUp, Users, Check } from "lucide-react";
+import { nowInArgentina } from "@/lib/dates/argentina";
 
 export type DatePreset = "today" | "week" | "month" | "last_month" | "custom";
 
@@ -32,7 +33,7 @@ export default function DashboardToolbar({
 
   const handleSelectPreset = (p: DatePreset) => {
     setPreset(p);
-    const now = new Date();
+    const now = nowInArgentina();
 
     if (p === "today") {
       const start = new Date(now.getFullYear(), now.getMonth(), now.getDate(), 0, 0, 0);

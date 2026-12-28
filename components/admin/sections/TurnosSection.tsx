@@ -8,15 +8,9 @@ import { Appointment } from "@/lib/types/Appointment";
 import AppointmentsTable from "@/components/admin/AppointmentsTable";
 import BlockDateSplitPanel from "@/components/admin/BlockDateSplitPanel";
 import { AppointmentsTableSkeleton } from "@/components/loading/Skeleton";
+import { formatLocalDate, nowInArgentina } from "@/lib/dates/argentina";
 
 type PeriodPreset = "week" | "today" | "month" | "last_month" | "custom" | "all";
-
-function formatDateISO(d: Date): string {
-  const year = d.getFullYear();
-  const month = String(d.getMonth() + 1).padStart(2, "0");
-  const day = String(d.getDate()).padStart(2, "0");
-  return `${year}-${month}-${day}`;
-}
 
 const ISO_DAY = /^\d{4}-\d{2}-\d{2}$/;
 
@@ -41,7 +35,7 @@ export default function TurnosSection() {
 
   // Calculate default week dates (Monday to Sunday)
   const defaultWeekDates = useMemo(() => {
-    const now = new Date();
+    const now = nowInArgentina();
     const currentDay = now.getDay();
     const diffToMonday = currentDay === 0 ? -6 : 1 - currentDay;
     const monday = new Date(now);
@@ -49,8 +43,8 @@ export default function TurnosSection() {
     const sunday = new Date(monday);
     sunday.setDate(monday.getDate() + 6);
     return {
-      start: formatDateISO(monday),
-      end: formatDateISO(sunday),
+      start: formatLocalDate(monday),
+      end: formatLocalDate(sunday),
     };
   }, []);
 
@@ -68,9 +62,9 @@ export default function TurnosSection() {
   );
 
   const getActiveRange = useCallback((): { start?: string; end?: string } => {
-    const now = new Date();
+    const now = nowInArgentina();
     if (preset === "today") {
-      const todayStr = formatDateISO(now);
+      const todayStr = formatLocalDate(now);
       return { start: todayStr, end: todayStr };
     }
     if (preset === "week") {
@@ -79,12 +73,12 @@ export default function TurnosSection() {
     if (preset === "month") {
       const start = new Date(now.getFullYear(), now.getMonth(), 1);
       const end = new Date(now.getFullYear(), now.getMonth() + 1, 0);
-      return { start: formatDateISO(start), end: formatDateISO(end) };
+      return { start: formatLocalDate(start), end: formatLocalDate(end) };
     }
     if (preset === "last_month") {
       const start = new Date(now.getFullYear(), now.getMonth() - 1, 1);
       const end = new Date(now.getFullYear(), now.getMonth(), 0);
-      return { start: formatDateISO(start), end: formatDateISO(end) };
+      return { start: formatLocalDate(start), end: formatLocalDate(end) };
     }
     if (preset === "custom") {
       if (customStart && customEnd) {

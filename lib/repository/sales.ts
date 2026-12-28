@@ -1,6 +1,7 @@
 import { Sale, SaleWithRelations } from "../types/Sale";
 
 import { getBaseUrl } from "@/utils/getBaseUrl";
+import { formatLocalDate } from "@/lib/dates/argentina";
 const BASE = getBaseUrl();
 
 export async function createSale(sale: Sale): Promise<{ success: boolean; id?: number; error?: string }> {
@@ -16,13 +17,6 @@ export async function createSale(sale: Sale): Promise<{ success: boolean; id?: n
   const json = await res.json();
   return { success: json.success ?? false, id: json.id };
 }
-
-const formatLocalDate = (d: Date): string => {
-  const year = d.getFullYear();
-  const month = String(d.getMonth() + 1).padStart(2, "0");
-  const day = String(d.getDate()).padStart(2, "0");
-  return `${year}-${month}-${day}`;
-};
 
 export async function getTotalRevenueForAllSales(start_date: Date, end_date: Date) {
   const params = new URLSearchParams({

@@ -21,10 +21,10 @@ import InvoiceReceipt from "@/components/arca/InvoiceReceipt";
 import { CONSUMIDOR_FINAL } from "@/lib/arca/receiverConditions";
 import { Appointment } from "@/lib/types/Appointment";
 import { type ArcaPeriod } from "./facturas/constants";
-import { formatDateISO } from "./facturas/utils";
 import { VoidInvoiceView } from "./facturas/VoidInvoiceView";
 import { EmitInvoiceView } from "./facturas/EmitInvoiceView";
 import { InvoiceListView } from "./facturas/InvoiceListView";
+import { formatLocalDate, nowInArgentina, toArgentinaTime } from "@/lib/dates/argentina";
 
 export default function FacturasSection() {
   const [viewMode, setViewMode] = useState<"list" | "emit" | "receipt" | "void">("list");
@@ -49,9 +49,10 @@ export default function FacturasSection() {
     const now = new Date();
     const diffMs = expiry.getTime() - now.getTime();
     const thirtyDaysMs = 30 * 24 * 60 * 60 * 1000;
-    const day = String(expiry.getDate()).padStart(2, "0");
-    const month = String(expiry.getMonth() + 1).padStart(2, "0");
-    const year = expiry.getFullYear();
+    const shownExpiry = toArgentinaTime(expiry);
+    const day = String(shownExpiry.getDate()).padStart(2, "0");
+    const month = String(shownExpiry.getMonth() + 1).padStart(2, "0");
+    const year = shownExpiry.getFullYear();
     const dateFormatted = `${day}/${month}/${year}`;
 
     if (diffMs <= 0) {
@@ -66,19 +67,19 @@ export default function FacturasSection() {
   // Período de facturación ARCA (diario, semanal, quincenal, mensual, personalizado)
   const [periodPreset, setPeriodPreset] = useState<ArcaPeriod>("monthly");
 
-  const todayStr = useMemo(() => formatDateISO(new Date()), []);
+  const todayStr = useMemo(() => formatLocalDate(nowInArgentina()), []);
   const [customStart, setCustomStart] = useState<string>(() => {
-    const d = new Date();
-    return formatDateISO(new Date(d.getFullYear(), d.getMonth(), 1));
+    const d = nowInArgentina();
+    return formatLocalDate(new Date(d.getFullYear(), d.getMonth(), 1));
   });
   const [customEnd, setCustomEnd] = useState<string>(() => {
-    const d = new Date();
-    return formatDateISO(new Date(d.getFullYear(), d.getMonth() + 1, 0));
+    const d = nowInArgentina();
+    return formatLocalDate(new Date(d.getFullYear(), d.getMonth() + 1, 0));
   });
 
   // Cálculo de fechas y duración del período fiscal
   const { periodStart, periodEnd, daysCount, isPeriodValid } = useMemo(() => {
-    const now = new Date();
+    const now = nowInArgentina();
     let s = "";
     let e = "";
 
@@ -92,20 +93,20 @@ export default function FacturasSection() {
       monday.setDate(now.getDate() + diffToMonday);
       const sunday = new Date(monday);
       sunday.setDate(monday.getDate() + 6);
-      s = formatDateISO(monday);
-      e = formatDateISO(sunday);
+      s = formatLocalDate(monday);
+      e = formatLocalDate(sunday);
     } else if (periodPreset === "biweekly") {
       const currentDay = now.getDate();
       if (currentDay <= 15) {
-        s = formatDateISO(new Date(now.getFullYear(), now.getMonth(), 1));
-        e = formatDateISO(new Date(now.getFullYear(), now.getMonth(), 15));
+        s = formatLocalDate(new Date(now.getFullYear(), now.getMonth(), 1));
+        e = formatLocalDate(new Date(now.getFullYear(), now.getMonth(), 15));
       } else {
-        s = formatDateISO(new Date(now.getFullYear(), now.getMonth(), 16));
-        e = formatDateISO(new Date(now.getFullYear(), now.getMonth() + 1, 0));
+        s = formatLocalDate(new Date(now.getFullYear(), now.getMonth(), 16));
+        e = formatLocalDate(new Date(now.getFullYear(), now.getMonth() + 1, 0));
       }
     } else if (periodPreset === "monthly") {
-      s = formatDateISO(new Date(now.getFullYear(), now.getMonth(), 1));
-      e = formatDateISO(new Date(now.getFullYear(), now.getMonth() + 1, 0));
+      s = formatLocalDate(new Date(now.getFullYear(), now.getMonth(), 1));
+      e = formatLocalDate(new Date(now.getFullYear(), now.getMonth() + 1, 0));
     } else {
       s = customStart;
       e = customEnd;

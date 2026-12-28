@@ -4,6 +4,7 @@ import React from "react";
 import { format } from "date-fns";
 import type { Appointment } from "@/lib/types/Appointment";
 import { X, CheckCircle, Clock, Receipt } from "lucide-react";
+import { toArgentinaTime } from "@/lib/dates/argentina";
 
 interface AppointmentHeaderProps {
   appointment: Appointment;
@@ -66,7 +67,7 @@ export function AppointmentHeader({
       <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
         {appointment.updated_at ? (
           <span className="text-[11px] text-[var(--foreground)]/50">
-            Modificado: {format(new Date(appointment.updated_at), "dd/MM/yyyy HH:mm")}
+            Modificado: {format(toArgentinaTime(appointment.updated_at), "dd/MM/yyyy HH:mm")}
           </span>
         ) : (
           <span className="text-[11px] text-[var(--foreground)]/50">

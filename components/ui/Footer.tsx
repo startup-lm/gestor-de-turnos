@@ -5,6 +5,7 @@ import { useBusinessContext } from "@/lib/context/BusinessContext";
 import { PRODUCT_CREDIT } from "@/lib/brand";
 import { buildSocialUrl } from "@/lib/format/socialUrl";
 import { FaInstagram, FaFacebook, FaTiktok, FaWhatsapp, FaLink, FaEnvelope } from "react-icons/fa";
+import { nowInArgentina } from "@/lib/dates/argentina";
 
 const ICON_MAP: Record<string, React.ReactNode> = {
   instagram: <FaInstagram size={20} />,
@@ -52,7 +53,7 @@ export default function Footer() {
           </div>
         )}
         <div className="text-center text-xs">
-          © {new Date().getFullYear()} {PRODUCT_CREDIT}. Todos los derechos reservados.
+          © {nowInArgentina().getFullYear()} {PRODUCT_CREDIT}. Todos los derechos reservados.
         </div>
       </div>
     </footer>
