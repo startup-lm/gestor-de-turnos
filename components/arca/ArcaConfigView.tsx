@@ -1,7 +1,7 @@
 "use client";
 
 import React from "react";
-import type { ArcaConfig, ArcaEnvironment, ArcaStatus, ArcaTestResult } from "@/lib/types/Arca";
+import type { ArcaConfig, ArcaStatus, ArcaTestResult } from "@/lib/types/Arca";
 import {
   ArrowLeft,
   Building2,
@@ -15,16 +15,9 @@ import {
   XCircle,
 } from "lucide-react";
 
-const ENV_LABELS: Record<ArcaEnvironment, string> = {
-  homo: "Homologación (pruebas de ARCA)",
-  prod: "Producción (comprobantes oficiales)",
-};
-
 interface ArcaConfigViewProps {
   config: ArcaConfig | null;
   status: ArcaStatus | null;
-  environment: ArcaEnvironment;
-  setEnvironment: (val: ArcaEnvironment) => void;
   cuit: string;
   setCuit: (val: string) => void;
   pointOfSale: string;
@@ -60,8 +53,6 @@ interface ArcaConfigViewProps {
 export default function ArcaConfigView({
   config,
   status,
-  environment,
-  setEnvironment,
   cuit,
   setCuit,
   pointOfSale,
@@ -164,24 +155,7 @@ export default function ArcaConfigView({
             </div>
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-4 text-sm">
-            <div>
-              <label className="block text-xs font-medium text-slate-300 mb-1.5">
-                Entorno de facturación <span className="text-rose-400">*</span>
-              </label>
-              <select
-                value={environment}
-                onChange={(e) => setEnvironment(e.target.value as ArcaEnvironment)}
-                className="w-full border rounded-xl px-3 py-2 text-sm bg-[var(--background)] border-[var(--foreground)]/15 text-[var(--foreground)] focus:border-[var(--accent)] outline-none"
-              >
-                <option value="homo">{ENV_LABELS.homo}</option>
-                <option value="prod">{ENV_LABELS.prod}</option>
-              </select>
-              <p className="text-[11px] text-slate-400 mt-1">
-                Homologación para probar con ARCA sin validez fiscal; producción para facturas reales.
-              </p>
-            </div>
-
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-sm">
             <div>
               <label className="block text-xs font-medium text-slate-300 mb-1.5">
                 CUIT del emisor <span className="text-rose-400">*</span>
