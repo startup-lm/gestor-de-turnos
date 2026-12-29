@@ -117,13 +117,13 @@ describe("WSAA", () => {
     const untrustedXml =
       "<soapenv:Fault><faultcode>soap:Server</faultcode><faultstring>cms.cert.untrusted: Certificado no emitido por AC de confianza</faultstring></soapenv:Fault>";
     expect(() => parseLoginResponse(untrustedXml)).toThrow(
-      "ARCA no reconoce el certificado. Revisá que sea del mismo entorno (homologación o producción) que elegiste"
+      "ARCA no reconoce el certificado. Revisá que sea el de producción, salvo que estés probando en homologación"
     );
 
     const badXml =
       "<soapenv:Fault><faultcode>soap:Server</faultcode><faultstring>cms.bad: Firma CMS inválida</faultstring></soapenv:Fault>";
     expect(() => parseLoginResponse(badXml)).toThrow(
-      "ARCA no reconoce el certificado. Revisá que sea del mismo entorno (homologación o producción) que elegiste"
+      "ARCA no reconoce el certificado. Revisá que sea el de producción, salvo que estés probando en homologación"
     );
 
     const notAuthXml =
