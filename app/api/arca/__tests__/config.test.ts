@@ -30,6 +30,14 @@ function chain(result: { data: unknown; error: unknown } = { data: null, error: 
   return q;
 }
 
+// Lee la fila guardada con maybeSingle() y registra lo que se intenta guardar
+function mockDb(current: Record<string, unknown>) {
+  const query = chain({ data: current, error: null });
+  query.single = vi.fn(() => Promise.resolve({ data: { id: 1, ...current }, error: null }));
+  vi.mocked(supabaseAdmin.from).mockReturnValue(query as any);
+  return query;
+}
+
 const reqJson = (body: unknown) =>
   new Request("http://localhost:3000/api/arca/config", {
     method: "PUT",
@@ -43,46 +51,88 @@ beforeEach(() => {
 });
 
 describe("PUT /api/arca/config", () => {
-  it("si el entorno cambia y el payload no trae URLs nuevas, pone wsaa_url y wsfe_url en null", async () => {
-    const current = {
+  it("ignora el entorno que manda el pedido y no borra las URL ni el ticket", async () => {
+    const upsertQuery = mockDb({
       environment: "homo",
       wsaa_url: "https://proxy-homo/wsaa",
       wsfe_url: "https://proxy-homo/wsfe",
-    };
-    const selectQuery = chain({ data: current, error: null });
-    const upsertQuery = chain({ data: { id: 1, environment: "prod", wsaa_url: null, wsfe_url: null }, error: null });
-
-    let fromCount = 0;
-    vi.mocked(supabaseAdmin.from).mockImplementation((() => {
-      fromCount++;
-      return fromCount === 1 ? selectQuery : upsertQuery;
-    }) as any);
+      wsaa_token: "TOKEN_VIGENTE",
+      wsaa_sign: "SIGN_VIGENTE",
+      wsaa_expires_at: "2099-01-01T00:00:00-03:00",
+    });
 
     const res = await PUT(reqJson({ environment: "prod" }));
     expect(res.status).toBe(200);
+    expect(upsertQuery.upsert).toHaveBeenCalledTimes(1);
+    const sent = upsertQuery.upsert.mock.calls[0][0];
+    for (const key of ["environment", "wsaa_url", "wsfe_url", "wsaa_token", "wsaa_sign", "wsaa_expires_at"]) {
+      expect(sent).not.toHaveProperty(key);
+    }
+  });
+
+  it("un entorno inválido se ignora y el resto se guarda", async () => {
+    const upsertQuery = mockDb({ environment: "homo" });
+
+    const res = await PUT(reqJson({ environment: "cualquiera", cuit: "20-12345678-9" }));
+    expect(res.status).toBe(200);
+    expect(upsertQuery.upsert).toHaveBeenCalledWith(expect.objectContaining({ cuit: "20123456789" }));
+    expect(upsertQuery.upsert.mock.calls[0][0]).not.toHaveProperty("environment");
+  });
+
+  it("con la base en prod, pedir homo no cambia el entorno ni borra el ticket", async () => {
+    const upsertQuery = mockDb({
+      environment: "prod",
+      wsaa_token: "TOKEN_VIGENTE",
+      wsaa_sign: "SIGN_VIGENTE",
+      wsaa_expires_at: "2099-01-01T00:00:00-03:00",
+    });
+
+    const res = await PUT(reqJson({ environment: "homo" }));
+    expect(res.status).toBe(200);
+    expect(upsertQuery.upsert).toHaveBeenCalledTimes(1);
+    const sent = upsertQuery.upsert.mock.calls[0][0];
+    for (const key of ["environment", "wsaa_token", "wsaa_sign", "wsaa_expires_at"]) {
+      expect(sent).not.toHaveProperty(key);
+    }
+  });
+
+  it("cambiar el CUIT sigue borrando el ticket", async () => {
+    const upsertQuery = mockDb({ environment: "prod", cuit: "20123456789", wsaa_token: "TOKEN_VIGENTE" });
+
+    const res = await PUT(reqJson({ cuit: "27123456780" }));
+    expect(res.status).toBe(200);
     expect(upsertQuery.upsert).toHaveBeenCalledWith(
-      expect.objectContaining({
-        environment: "prod",
-        wsaa_url: null,
-        wsfe_url: null,
-      })
+      expect.objectContaining({ wsaa_token: null, wsaa_sign: null, wsaa_expires_at: null })
     );
   });
 
-  it("rechaza con 400 si se manda una URL que no coincide con el entorno elegido", async () => {
-    const current = { environment: "prod", wsaa_url: null, wsfe_url: null };
-    const selectQuery = chain({ data: current, error: null });
-    vi.mocked(supabaseAdmin.from).mockReturnValue(selectQuery as any);
+  it("rechaza con 400 si se manda una URL que no coincide con el entorno guardado", async () => {
+    const upsertQuery = mockDb({ environment: "prod", wsaa_url: null, wsfe_url: null });
 
-    // Entorno resultante prod, pero manda url de homologación
+    // Entorno guardado prod, pero manda url de homologación
     const res = await PUT(reqJson({ wsaaUrl: "https://wsaahomo.afip.gov.ar/ws/services/LoginCms" }));
     expect(res.status).toBe(400);
-    expect((await res.json()).error).toBe("La dirección de ARCA no corresponde al entorno elegido");
+    expect((await res.json()).error).toBe("La dirección de ARCA no corresponde al entorno configurado");
 
-    // O cambia entorno a homo pero manda url de prod
-    const res2 = await PUT(reqJson({ environment: "homo", wsfeUrl: "https://servicios1.afip.gov.ar/wsfev1/service.asmx" }));
+    // Pedir homo en el mismo envío no cambia contra qué se valida
+    const res2 = await PUT(
+      reqJson({ environment: "homo", wsfeUrl: "https://wswhomo.afip.gov.ar/wsfev1/service.asmx" })
+    );
     expect(res2.status).toBe(400);
-    expect((await res2.json()).error).toBe("La dirección de ARCA no corresponde al entorno elegido");
+    expect((await res2.json()).error).toBe("La dirección de ARCA no corresponde al entorno configurado");
+    expect(upsertQuery.upsert).not.toHaveBeenCalled();
+  });
+
+  it("con la base en prod acepta una URL de producción aunque el pedido diga homo", async () => {
+    const upsertQuery = mockDb({ environment: "prod", wsaa_url: null, wsfe_url: null });
+
+    const res = await PUT(
+      reqJson({ environment: "homo", wsfeUrl: "https://servicios1.afip.gov.ar/wsfev1/service.asmx" })
+    );
+    expect(res.status).toBe(200);
+    expect(upsertQuery.upsert).toHaveBeenCalledWith(
+      expect.objectContaining({ wsfe_url: "https://servicios1.afip.gov.ar/wsfev1/service.asmx" })
+    );
   });
 
   it("una URL vacía se guarda como null y una válida se acepta", async () => {

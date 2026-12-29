@@ -10,8 +10,6 @@ import type { ArcaEnvironment } from "@/lib/types/Arca";
 export const runtime = "nodejs";
 export const maxDuration = 60;
 
-const ENVIRONMENTS = ["homo", "prod"];
-
 const DEFAULT_CONFIG = {
   environment: "homo",
   cuit: null,
@@ -74,7 +72,7 @@ export async function PUT(req: Request) {
   const payload = await req.json().catch(() => null);
   if (!payload || typeof payload !== "object") return errorResponse("Datos inválidos", 400);
 
-  // Leemos la configuración guardada para comparar entorno y claves de ticket
+  // Leemos la configuración guardada para validar las URL y comparar claves de ticket
   const { data: current, error: currentError } = await supabaseAdmin
     .from("arca_settings")
     .select("environment, cuit, cert_pem, key_pem, key_passphrase, wsaa_url, wsfe_url")
@@ -85,18 +83,11 @@ export async function PUT(req: Request) {
   const stored = (current ?? {}) as Record<string, unknown>;
   const storedEnv = ((stored.environment as ArcaEnvironment) || "homo") as ArcaEnvironment;
 
+  // El entorno se define en la base de cada cliente: el que mande el pedido se ignora
   const update: Record<string, unknown> = {
     id: 1,
     updated_at: new Date().toISOString(),
   };
-
-  if ("environment" in payload) {
-    if (!ENVIRONMENTS.includes(payload.environment)) return errorResponse("Entorno de ARCA inválido", 400);
-    update.environment = payload.environment;
-  }
-
-  const targetEnv: ArcaEnvironment = (update.environment as ArcaEnvironment) ?? storedEnv;
-  const envChanged = "environment" in payload && payload.environment !== storedEnv;
 
   if ("cuit" in payload) {
     const cuit = payload.cuit ? String(payload.cuit).replace(/\D/g, "") : null;
@@ -139,13 +130,11 @@ export async function PUT(req: Request) {
     if (!raw) {
       update.wsaa_url = null;
     } else {
-      if (!urlMatchesEnvironment(raw, targetEnv)) {
-        return errorResponse("La dirección de ARCA no corresponde al entorno elegido", 400);
+      if (!urlMatchesEnvironment(raw, storedEnv)) {
+        return errorResponse("La dirección de ARCA no corresponde al entorno configurado", 400);
       }
       update.wsaa_url = raw;
     }
-  } else if (envChanged) {
-    update.wsaa_url = null;
   }
 
   const hasWsfe = "wsfeUrl" in payload || "wsfe_url" in payload;
@@ -155,13 +144,11 @@ export async function PUT(req: Request) {
     if (!raw) {
       update.wsfe_url = null;
     } else {
-      if (!urlMatchesEnvironment(raw, targetEnv)) {
-        return errorResponse("La dirección de ARCA no corresponde al entorno elegido", 400);
+      if (!urlMatchesEnvironment(raw, storedEnv)) {
+        return errorResponse("La dirección de ARCA no corresponde al entorno configurado", 400);
       }
       update.wsfe_url = raw;
     }
-  } else if (envChanged) {
-    update.wsfe_url = null;
   }
 
   if ("certPem" in payload && payload.certPem) update.cert_pem = payload.certPem;
@@ -171,8 +158,8 @@ export async function PUT(req: Request) {
     update.key_passphrase = pass ? encryptSecret(pass) : null;
   }
 
-  // El ticket de acceso depende del certificado, la clave y el entorno: si cambian, se pide otro
-  const ticketKeys = ["environment", "cuit", "cert_pem", "key_pem", "key_passphrase", "wsaa_url"] as const;
+  // El ticket de acceso depende del certificado y la clave: si cambian, se pide otro
+  const ticketKeys = ["cuit", "cert_pem", "key_pem", "key_passphrase", "wsaa_url"] as const;
   if (ticketKeys.some((k) => k in update && (update[k] ?? null) !== (stored[k] ?? null))) {
     update.wsaa_token = null;
     update.wsaa_sign = null;

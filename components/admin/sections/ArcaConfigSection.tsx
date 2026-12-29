@@ -6,7 +6,7 @@ import { toast } from "@/lib/store/useToastStore";
 import { useFetchOnce } from "@/lib/hooks/useFetchOnce";
 import ArcaConfigView from "@/components/arca/ArcaConfigView";
 import { getArcaConfig, getArcaStatus, testArcaConnection, updateArcaConfig } from "@/lib/repository/arca";
-import type { ArcaConfig, ArcaEnvironment, ArcaStatus, ArcaTestResult } from "@/lib/types/Arca";
+import type { ArcaConfig, ArcaStatus, ArcaTestResult } from "@/lib/types/Arca";
 
 export default function ArcaConfigSection() {
   const {
@@ -20,7 +20,6 @@ export default function ArcaConfigSection() {
     refetch: refetchStatus,
   } = useFetchOnce<ArcaStatus>("arcaStatus", getArcaStatus);
 
-  const [environment, setEnvironment] = useState<ArcaEnvironment>("homo");
   const [cuit, setCuit] = useState("");
   const [pointOfSale, setPointOfSale] = useState("");
   const [wsaaUrl, setWsaaUrl] = useState("");
@@ -38,7 +37,6 @@ export default function ArcaConfigSection() {
 
   useEffect(() => {
     if (!config) return;
-    setEnvironment(config.environment ?? "homo");
     setCuit(config.cuit ?? "");
     setPointOfSale(config.point_of_sale ? String(config.point_of_sale) : "");
     setWsaaUrl(config.wsaa_url ?? "");
@@ -51,7 +49,6 @@ export default function ArcaConfigSection() {
 
   const hasConfigChanges = useMemo(() => {
     if (!config) return false;
-    const initialEnv = config.environment ?? "homo";
     const initialCuit = config.cuit ?? "";
     const initialPos = config.point_of_sale ? String(config.point_of_sale) : "";
     const initialWsaa = config.wsaa_url ?? "";
@@ -62,7 +59,6 @@ export default function ArcaConfigSection() {
     const initialStart = config.activity_start_date ?? "";
 
     return (
-      environment !== initialEnv ||
       cuit.trim() !== initialCuit ||
       pointOfSale.trim() !== initialPos ||
       wsaaUrl.trim() !== initialWsaa ||
@@ -77,7 +73,6 @@ export default function ArcaConfigSection() {
     );
   }, [
     config,
-    environment,
     cuit,
     pointOfSale,
     wsaaUrl,
@@ -101,7 +96,6 @@ export default function ArcaConfigSection() {
     setSavingConfig(true);
     try {
       const payload: Record<string, unknown> = {
-        environment,
         cuit: cuit.trim() || null,
         pointOfSale: pointOfSale ? Number(pointOfSale) : null,
         wsaaUrl: wsaaUrl.trim() || null,
@@ -150,8 +144,6 @@ export default function ArcaConfigSection() {
     <ArcaConfigView
       config={config}
       status={status}
-      environment={environment}
-      setEnvironment={setEnvironment}
       cuit={cuit}
       setCuit={setCuit}
       pointOfSale={pointOfSale}

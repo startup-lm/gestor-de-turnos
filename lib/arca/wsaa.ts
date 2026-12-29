@@ -104,7 +104,7 @@ export function parseLoginResponse(xml: string): AccessTicket {
     }
     if (combined.includes("cms.cert.untrusted") || combined.includes("cms.bad")) {
       throw new ArcaError(
-        "ARCA no reconoce el certificado. Revisá que sea del mismo entorno (homologación o producción) que elegiste",
+        "ARCA no reconoce el certificado. Revisá que sea el de producción, salvo que estés probando en homologación",
         "auth"
       );
     }

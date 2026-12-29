@@ -16,7 +16,6 @@ export type ArcaConfig = {
 };
 
 export type ArcaConfigUpdate = {
-  environment?: ArcaEnvironment;
   cuit?: string | null;
   pointOfSale?: number | null;
   wsaaUrl?: string | null;

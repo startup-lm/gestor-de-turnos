@@ -6,6 +6,11 @@ y este proyecto se rige bajo [Semantic Versioning (SemVer)](https://semver.org/l
 
 ---
 
+## [1.16.1] - 2026-12-28
+
+### Cambiado
+- El entorno de ARCA (homologación o producción) ya no se elige desde «Configuración ARCA»: se define en la base de cada cliente. La API ignora el que llegue en el pedido.
+
 ## [1.16.0] - 2026-12-28
 
 ### Agregado

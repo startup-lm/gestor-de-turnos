@@ -63,10 +63,21 @@ El contribuyente (titular o apoderado del negocio) debe contar con:
 
 ## 5. Cargar credenciales y datos fiscales en Turnik
 
+**Antes de cargar el certificado (lo hace el dueño del SaaS):** definir el entorno de producción en el Supabase del cliente:
+
+```sql
+insert into public.arca_settings (id, environment) values (1, 'prod')
+on conflict (id) do update set
+  environment = 'prod', wsaa_url = null, wsfe_url = null,
+  wsaa_token = null, wsaa_sign = null, wsaa_expires_at = null, updated_at = now()
+where arca_settings.environment <> 'prod';
+```
+
+Para comprobarlo, `select environment, wsaa_url, wsfe_url from public.arca_settings where id = 1;` tiene que dar `prod` y las dos URL en null. Sin este paso el local queda en homologación y sus comprobantes no tienen validez fiscal. El local no puede cambiar el entorno desde el panel.
+
 1. Iniciar sesión en el panel de administración de Turnik (`/admin`).
 2. En el menú lateral, acceder a **Configuración ARCA**.
 3. Completar los campos:
-   - **Entorno de facturación**: seleccionar **Producción (comprobantes oficiales)**.
    - **CUIT del emisor**: CUIT de 11 dígitos sin guiones.
    - **Punto de venta**: número exacto dado de alta en el paso 4.
    - **Razón social**: nombre del titular o razón social inscripta.
