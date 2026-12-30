@@ -6,6 +6,16 @@ y este proyecto se rige bajo [Semantic Versioning (SemVer)](https://semver.org/l
 
 ---
 
+## [1.16.3] - 2026-12-30
+
+### Corregido
+- La prueba E2E de cancelación de turnos busca los textos y campos que tiene la página.
+
+## [1.16.2] - 2026-12-30
+
+### Corregido
+- Las pruebas E2E del CI vuelven a poder instalar el navegador: corren en Ubuntu 24.04, porque Playwright todavía no soporta la versión que GitHub usa por defecto.
+
 ## [1.16.1] - 2026-12-28
 
 ### Cambiado
