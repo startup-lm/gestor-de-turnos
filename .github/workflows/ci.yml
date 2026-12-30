@@ -45,7 +45,7 @@ jobs:
     name: E2E Smoke Tests (Playwright)
     needs: verify
     if: github.base_ref == 'release' || github.ref == 'refs/heads/release'
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
 
     steps:
       - name: Checkout repository
