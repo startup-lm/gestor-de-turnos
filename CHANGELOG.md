@@ -6,6 +6,11 @@ y este proyecto se rige bajo [Semantic Versioning (SemVer)](https://semver.org/l
 
 ---
 
+## [1.16.3] - 2026-12-30
+
+### Corregido
+- La prueba E2E de cancelación de turnos busca los textos y campos que tiene la página.
+
 ## [1.16.2] - 2026-12-30
 
 ### Corregido
